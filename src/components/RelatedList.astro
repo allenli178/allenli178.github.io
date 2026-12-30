@@ -1,0 +1,111 @@
+---
+interface Item {
+  title: string;
+  href: string;
+  meta: string;
+}
+
+interface Props {
+  /** 分区标题，例如「相关记录」 */
+  label: string;
+  /** 英文小标，例如「RELATED」 */
+  sub: string;
+  items: Item[];
+}
+const { label, sub, items } = Astro.props;
+---
+
+{items.length > 0 && (
+  <section class="rel">
+    <span class="rel-k meta">
+      {label} / {sub}
+    </span>
+    <div class="rel-grid">
+      {items.map((item) => (
+        <a class="rel-card" href={item.href}>
+          <span class="rel-title">{item.title}</span>
+          <span class="rel-meta">{item.meta}</span>
+          <span class="rel-go" aria-hidden="true">
+            →
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  .rel {
+    margin-top: 3rem;
+  }
+
+  .rel-k {
+    color: var(--haze);
+  }
+
+  .rel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+  }
+
+  .rel-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.95rem 2.4rem 0.95rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    transition:
+      border-color 0.3s var(--ease-harmony),
+      background-color 0.3s var(--ease-harmony),
+      transform 0.35s var(--ease-harmony);
+  }
+
+  .rel-card:hover {
+    border-color: rgb(220 192 138 / 0.45);
+    background-color: rgb(217 119 69 / 0.05);
+    transform: translateY(-2px);
+  }
+
+  .rel-title {
+    color: var(--mist);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .rel-card:hover .rel-title {
+    color: var(--gold);
+  }
+
+  .rel-meta {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--haze);
+  }
+
+  .rel-go {
+    position: absolute;
+    top: 50%;
+    right: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--haze);
+    opacity: 0;
+    transform: translate(-6px, -50%);
+    transition:
+      opacity 0.3s var(--ease-harmony),
+      transform 0.4s var(--ease-emphasized),
+      color 0.3s var(--ease-harmony);
+  }
+
+  .rel-card:hover .rel-go {
+    opacity: 1;
+    transform: translate(0, -50%);
+    color: var(--ember);
+  }
+</style>

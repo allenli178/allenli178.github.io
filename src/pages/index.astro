@@ -1,11 +1,229 @@
 ---
-import Welcome from "../components/Welcome.astro";
-import Layout from "../layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeroHorizon from "../components/HeroHorizon.astro";
+import StarProbe from "../components/StarProbe.astro";
+import ConstellationBoard from "../components/ConstellationBoard.astro";
+import LiveClock from "../components/LiveClock.astro";
+import StatusLed from "../components/StatusLed.astro";
+import { site } from "../config/site";
+import { estimateReadMinutes, formatShortDate } from "../utils/date";
+import { withBase } from "../utils/base";
+import "../styles/starry-home.css";
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+
+const bandItems = [
+  { en: "Large Language Models", cn: "大模型" },
+  { en: "Embodied Intelligence", cn: "具身智能" },
+  { en: "World Models", cn: "世界模型" },
+  { en: "Agents", cn: "智能体" },
+];
 ---
 
-<Layout>
-  <Welcome />
-</Layout>
+<BaseLayout>
+  <!-- ============ 首屏：深空观测台 × 具身探测器 ============ -->
+  <section class="hw-hero" aria-labelledby="hw-title">
+    <div class="hw-hero-glow" aria-hidden="true"></div>
+    <span class="hw-shoot hw-shoot--a" aria-hidden="true"></span>
+    <span class="hw-shoot hw-shoot--b" aria-hidden="true"></span>
+    <HeroHorizon />
+
+    <div class="container hw-hero-grid">
+      <div class="hw-hero-main">
+        <p class="eyebrow hw-kicker">子殊 / ZISHU · 大模型与具身智能研究</p>
+
+        <h1 class="display-hero hw-title reveal" id="hw-title">
+          <span class="line-mask">
+            <span class="line-inner">
+              <span class="nb">研究大模型，</span>
+            </span>
+          </span>
+          <span class="line-mask">
+            <span class="line-inner text-outline" style="--line-delay: 140ms">
+              <span class="nb">也研究它如何</span>
+            </span>
+          </span>
+          <span class="line-mask">
+            <span class="line-inner hw-title-accent" style="--line-delay: 280ms">
+              <span class="nb">走进物理世界。</span>
+            </span>
+          </span>
+        </h1>
+
+        <p class="lede hw-lede">
+          大模型 · 具身智能 ·
+          智能体。关心<strong>模型如何感知环境、做出决策</strong>，并把动作落回真实世界。
+        </p>
+
+        <div class="hw-actions">
+          <a href={withBase("/blog/")} class="btn-solid">
+            读研究笔记 <span aria-hidden="true">↗</span>
+          </a>
+          <a href="#directions" class="btn-ghost">
+            看研究方向 <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+
+        <p class="meta-xs hw-hero-meta">
+          <span>
+            {site.name} / {site.latin}
+          </span>
+          <span>{site.location}</span>
+          <span>31.23°N · 121.47°E</span>
+          <span>RESEARCH NOTEBOOK / 2026</span>
+        </p>
+      </div>
+
+      <div class="hw-hero-stage">
+        <StarProbe />
+      </div>
+    </div>
+
+    <div class="container hw-telemetry-wrap">
+      <div class="hw-telemetry reveal" style="--reveal-delay: 180ms">
+        <div class="hw-tele-cell">
+          <LiveClock label="本地时间 / LOCAL" />
+        </div>
+        <div class="hw-tele-cell">
+          <StatusLed state="live" label="观测中 / LIVE" tone="ember" />
+        </div>
+        <div class="hw-tele-cell">
+          <span class="meta-xs hw-tele-k">研究方向 / FIELDS</span>
+          <span class="hw-tele-v">{site.directions.length} 个方向 · 大模型 / 具身智能</span>
+        </div>
+        <div class="hw-tele-cell">
+          <span class="meta-xs hw-tele-k">档案 / ARCHIVE</span>
+          <span class="hw-tele-v">
+            {posts.length} 笔记 · {projects.length} 项目
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 关键词信息带 ============ -->
+  <div class="hw-band" aria-hidden="true">
+    <div class="hw-band-track">
+      {[0, 1].map(() => (
+        <div class="hw-band-group">
+          {bandItems.map((item) => (
+            <>
+              <span class="hw-band-item">
+                <span class="hw-band-en">{item.en}</span>
+                <span class="hw-band-cn">{item.cn}</span>
+              </span>
+              <span class="hw-band-star">✦</span>
+            </>
+          ))}
+          <span class="hw-band-item">
+            <span class="hw-band-en">Perception → Reasoning → Action</span>
+          </span>
+          <span class="hw-band-star">✦</span>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <!-- ============ 01 研究方向 · 星座图 ============ -->
+  <ConstellationBoard />
+
+  <!-- ============ 02 观测日志 + 此刻 ============ -->
+  <section class="hw-section" id="notes" aria-labelledby="hw-notes-title">
+    <div class="container">
+      <div class="hw-log-grid">
+        <div class="hw-log-aside reveal">
+          <span class="eyebrow">02 / 观测日志 · LAB NOTES</span>
+          <h2 class="display-lg hw-sec-title" id="hw-notes-title">
+            边做边记。
+          </h2>
+          <p class="hw-sec-lead">
+            踩过的坑、想明白的事，都留在这里。尽量写短，只写结论仍然成立的部分。
+          </p>
+          <a class="link-plus" href={withBase("/blog/")}>
+            全部笔记 <span aria-hidden="true">→</span>
+          </a>
+
+          <div class="hw-now plate plate-corners">
+            <div class="hw-now-head">
+              <StatusLed state="live" label="此刻 / NOW" tone="ember" />
+              <span class="meta-xs">SHANGHAI</span>
+            </div>
+            <LiveClock stacked label="本地时间 / LOCAL" />
+            <p class="hw-now-status">{site.status}</p>
+            <div class="hw-now-meta meta-xs">
+              <span>{site.location}</span>
+              <span>{site.place}</span>
+            </div>
+
+            <div class="hw-build">
+              <span class="meta-xs hw-build-k">手边在做 / BUILDING</span>
+              {projects.map((project) => (
+                <a class="hw-build-link" href={withBase(`/projects/${project.id}/`)}>
+                  <span>{project.data.title}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="hw-note-list reveal" style="--reveal-delay: 120ms">
+          {posts.map((post, i) => (
+            <a class="hw-note-row" href={withBase(`/blog/${post.id}/`)}>
+              <span class="hw-note-no meta" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span class="hw-note-main">
+                <span class="hw-note-meta meta-xs">
+                  <span>{formatShortDate(post.data.pubDate)}</span>
+                  <i aria-hidden="true" />
+                  <span>{estimateReadMinutes(post.body ?? "")} MIN READ</span>
+                </span>
+                <span class="hw-note-title">{post.data.title}</span>
+                <span class="hw-note-desc">{post.data.description}</span>
+              </span>
+              <span class="hw-note-side">
+                <span class="hw-note-tags">
+                  {(post.data.tags ?? []).slice(0, 3).map((tag) => (
+                    <span class="hw-note-tag">{tag}</span>
+                  ))}
+                </span>
+                <span class="hw-note-go" aria-hidden="true">
+                  ↗
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 联络 ============ -->
+  <section class="hw-contact" id="contact" aria-labelledby="hw-contact-title">
+    <div class="hw-contact-glow" aria-hidden="true"></div>
+    <div class="hw-contact-orbit" aria-hidden="true"></div>
+    <div class="container hw-contact-inner reveal">
+      <span class="eyebrow">03 / 联络 · SIGNAL</span>
+      <h2 class="hw-contact-title" id="hw-contact-title">
+        一起把模型，
+        <br />
+        放进<em>the real world.</em>
+      </h2>
+      <p class="hw-contact-sub">
+        如果你也在做大模型、具身智能或智能体，或者只是想把一个想法放进环境里跑跑看，欢迎写信。
+      </p>
+      <a class="hw-contact-mail" href={`mailto:${site.email}`}>
+        <span>{site.email}</span>
+        <span class="hw-contact-arrow" aria-hidden="true">
+          ↗
+        </span>
+      </a>
+      <p class="hw-contact-note meta-xs">OPEN TO TALK · {site.location}</p>
+    </div>
+  </section>
+</BaseLayout>

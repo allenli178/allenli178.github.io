@@ -1,0 +1,329 @@
+---
+interface Read {
+  k: string;
+  v: string;
+}
+
+interface TocItem {
+  text: string;
+  slug: string;
+}
+
+interface Props {
+  /** 档号，例如 R-03 / U-02 */
+  code: string;
+  /** 返回链接 */
+  href: string;
+  backLabel?: string;
+  /** 侧栏读数（不含档号那一行） */
+  reads?: Read[];
+  tags?: string[];
+  toc?: TocItem[];
+  /** 标签区的标题 */
+  tagsLabel?: string;
+}
+const {
+  code,
+  href,
+  backLabel = "返回索引",
+  reads = [],
+  tags = [],
+  toc = [],
+  tagsLabel = "标签 / TAGS",
+} = Astro.props;
+---
+
+<aside class="rail">
+  {/* 阅读位置：一列竖轨，随滚动填充 */}
+  <span class="rail-progress" data-rail-progress aria-hidden="true"></span>
+
+  <a href={href} class="back meta">
+    ← {backLabel}
+  </a>
+
+  <dl class="rail-reads">
+    <div class="rail-read">
+      <dt>档号 / NO.</dt>
+      <dd class="rail-code">{code}</dd>
+    </div>
+    {reads.map((read) => (
+      <div class="rail-read">
+        <dt>{read.k}</dt>
+        <dd>{read.v}</dd>
+      </div>
+    ))}
+  </dl>
+
+  {tags.length > 0 && (
+    <div class="rail-block">
+      <span class="rail-k">{tagsLabel}</span>
+      <div class="rail-tags">
+        {tags.map((tag) => (
+          <span class="rail-tag">{tag}</span>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {toc.length > 1 && (
+    <nav class="rail-block rail-toc" aria-label="目录">
+      <span class="rail-k">目录 / CONTENTS</span>
+      <ol class="rail-toc-list">
+        {toc.map((item, i) => (
+          <li>
+            <a href={`#${item.slug}`} data-toc-link={item.slug}>
+              <span class="rail-toc-no">{String(i + 1).padStart(2, "0")}</span>
+              {item.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )}
+
+  {/* 当前读到哪一节 */}
+  <div class="rail-block rail-pos">
+    <span class="rail-k">位置 / POSITION</span>
+    <span class="rail-pos-v" data-rail-pos>
+      文首 / TOP
+    </span>
+  </div>
+</aside>
+
+<script>
+  /**
+   * 侧栏实时定位：目录高亮当前小节，左侧竖轨随滚动填充。
+   * 用 scroll + getBoundingClientRect 判定，比 IntersectionObserver 更不容易漏判。
+   */
+  let bound = false;
+
+  const initRail = () => {
+    const rail = document.querySelector<HTMLElement>(".rail");
+    if (!rail) return;
+
+    const links = Array.from(rail.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"));
+    const heads = Array.from(
+      document.querySelectorAll<HTMLElement>(".doc-body h2[id], .doc-body h3[id]"),
+    );
+    const bar = rail.querySelector<HTMLElement>("[data-rail-progress]");
+    const pos = rail.querySelector<HTMLElement>("[data-rail-pos]");
+
+    const paint = () => {
+      const probe = window.innerHeight * 0.3;
+      let current = -1;
+      heads.forEach((head, i) => {
+        if (head.getBoundingClientRect().top <= probe) current = i;
+      });
+
+      links.forEach((link, i) => {
+        link.classList.toggle("is-on", i === current);
+      });
+
+      if (pos) {
+        pos.textContent =
+          current >= 0 && heads[current] ? heads[current].textContent : "文首 / TOP";
+      }
+
+      if (bar) {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        bar.style.transform = `scaleY(${ratio})`;
+      }
+    };
+
+    if (!bound) {
+      bound = true;
+      let ticking = false;
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          paint();
+        });
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+    }
+
+    paint();
+  };
+
+  document.addEventListener("astro:page-load", initRail);
+  initRail();
+</script>
+
+<style>
+  .rail {
+    position: sticky;
+    top: 5.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-left: 1.15rem;
+  }
+
+  /* 竖轨 */
+  .rail::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: var(--line);
+  }
+
+  .rail-progress {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 100%;
+    transform: scaleY(0);
+    transform-origin: top center;
+    background: linear-gradient(to bottom, var(--gold), var(--ember));
+  }
+
+  .back {
+    display: inline-block;
+    color: var(--haze);
+    transition: color 0.25s var(--ease-harmony);
+  }
+
+  .back:hover {
+    color: var(--gold);
+  }
+
+  .rail-reads {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  .rail-read {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .rail-read dt {
+    font-family: var(--font-mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--haze);
+  }
+
+  .rail-read dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    color: var(--mist);
+  }
+
+  .rail-code {
+    color: var(--ember) !important;
+  }
+
+  .rail-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .rail-k {
+    font-family: var(--font-mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--haze);
+  }
+
+  .rail-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .rail-tag {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.12em;
+    color: var(--haze);
+  }
+
+  .rail-toc-list {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rail-toc-list a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--haze);
+    transition: color 0.2s var(--ease-harmony);
+  }
+
+  .rail-toc-list a:hover {
+    color: var(--gold);
+  }
+
+  .rail-toc-no {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.08em;
+    color: var(--navy);
+    transition: color 0.2s var(--ease-harmony);
+  }
+
+  /* 读到哪一条，哪一条就点亮 */
+  .rail-toc-list a.is-on {
+    color: var(--star);
+  }
+
+  .rail-toc-list a.is-on .rail-toc-no {
+    color: var(--ember);
+  }
+
+  .rail-pos-v {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: var(--gold);
+  }
+
+  @media (max-width: 900px) {
+    .rail {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem 1.5rem;
+      padding-left: 0;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .rail::before,
+    .rail-progress {
+      display: none;
+    }
+
+    .rail-toc,
+    .rail-pos {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="子殊">
+  <defs>
+    <clipPath id="c">
+      <circle cx="100" cy="100" r="94"/>
+    </clipPath>
+    <linearGradient id="sky" x1="100" y1="6" x2="100" y2="194">
+      <stop stop-color="#5b7299"/>
+      <stop offset="0.52" stop-color="#51668e"/>
+      <stop offset="1" stop-color="#46587e"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="20" y1="0" x2="182" y2="0">
+      <stop stop-color="#e8c47c"/>
+      <stop offset="0.58" stop-color="#e0af60"/>
+      <stop offset="1" stop-color="#d99a4d"/>
+    </linearGradient>
+    <linearGradient id="red" x1="100" y1="150" x2="100" y2="198">
+      <stop stop-color="#bf4147"/>
+      <stop offset="1" stop-color="#a02f36"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="#070c15"/>
+  <g clip-path="url(#c)">
+    <rect x="6" y="6" width="188" height="188" fill="url(#sky)"/>
+    <path d="M112 6C107 34 118 60 113 88C108 117 118 149 123 194" stroke="#50658f" stroke-width="28" stroke-opacity="0.4" fill="none"/>
+    <g fill="#3c4f74" fill-opacity="0.92">
+      <path d="M6 6H68C56 40 79 66 61 97C43 128 50 158 59 194H6Z"/>
+      <path d="M144 6H194V164C176 160 165 143 168 124C173 98 148 74 155 48C157 36 150 21 144 6Z"/>
+    </g>
+    <rect x="44" y="54" width="112" height="1" fill="#fff" opacity="0.16"/>
+    <g fill="#fff">
+      <path d="M94 52c0.9 2.8 2.2 4.1 5 5-2.8 0.9-4.1 2.2-5 5-0.9-2.8-2.2-4.1-5-5 2.8-0.9 4.1-2.2 5-5Z" opacity="0.92"/>
+      <path d="M104 86c0.6 2 1.5 2.9 3.5 3.5-2 0.6-2.9 1.5-3.5 3.5-0.6-2-1.5-2.9-3.5-3.5 2-0.6 2.9-1.5 3.5-3.5Z" opacity="0.7"/>
+      <path d="M78 78c0.5 1.7 1.3 2.5 3 3-1.7 0.5-2.5 1.3-3 3-0.5-1.7-1.3-2.5-3-3 1.7-0.5 2.5-1.3 3-3Z" opacity="0.5"/>
+      <circle cx="126" cy="60" r="1.4" opacity="0.6"/>
+      <circle cx="58" cy="96" r="1.2" opacity="0.5"/>
+      <circle cx="140" cy="112" r="1.1" opacity="0.45"/>
+    </g>
+    <path d="M-40 170Q100 76 240 170L240 240L-40 240Z" fill="url(#gold)"/>
+    <path d="M-40 184Q100 90 240 184L240 240L-40 240Z" fill="#d9813f"/>
+    <path d="M-40 198Q100 104 240 198L240 240L-40 240Z" fill="url(#red)"/>
+    <path d="M-40 170Q100 76 240 170" stroke="#f3e6c4" stroke-width="2.2" stroke-opacity="0.92" fill="none"/>
+  </g>
+  <circle cx="100" cy="100" r="94" fill="none" stroke="#eef2f8" stroke-opacity="0.18"/>
+  <path d="M100 4v16M196 100h-16M100 196v-16M4 100h16" stroke="#dcc08a" stroke-opacity="0.5" stroke-width="1.4"/>
+</svg>

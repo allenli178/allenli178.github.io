@@ -1,0 +1,733 @@
+---
+import { site } from "../config/site";
+
+const directions = site.directions;
+const initial = directions[1] ?? directions[0];
+const pairs: [string, string][] = [
+  ["llm", "world"],
+  ["world", "embodied"],
+  ["embodied", "agents"],
+  ["agents", "llm"],
+  ["llm", "embodied"],
+  ["world", "agents"],
+];
+const byId = (id: string) => directions.find((d) => d.id === id) ?? directions[0];
+const links = pairs.map(([a, b]) => ({ a, b, from: byId(a), to: byId(b) }));
+// 确定性星尘（只用于装饰）
+const dust = Array.from({ length: 52 }, (_, i) => ({
+  x: (i * 37 + 11) % 100,
+  y: (i * 53 + 7) % 100,
+  r: 0.22 + ((i * 17) % 10) / 20,
+  o: 0.16 + ((i * 29) % 10) / 22,
+  d: (i * 7) % 30,
+}));
+---
+
+<section class="cst hw-section" id="directions" aria-labelledby="cst-title">
+  <div class="container">
+    <div class="hw-sec-head reveal">
+      <span class="eyebrow">01 / 研究方向 · CONSTELLATION</span>
+      <div class="hw-sec-headrow">
+        <h2 class="display-lg hw-sec-title" id="cst-title">
+          模型怎么从语言，
+          <br />
+          <span class="text-outline">走到行动。</span>
+        </h2>
+        <p class="hw-sec-lead">
+          我的研究坐标：横轴是从语言到行动，纵轴是从虚拟到物理。四个方向像一组相连的星，最终都指向同一个问题——模型能不能在环境里真的把事做成。
+        </p>
+      </div>
+    </div>
+
+    <div class="cst-grid reveal" style="--reveal-delay: 120ms">
+      <div class="cst-map plate plate-corners" data-cst-map>
+        <div class="cst-map-top meta-xs">
+          <span>FIG. 01 / 研究星座</span>
+          <span class="cst-readout" data-cst-coords>
+            x {initial.x} · y {initial.y}
+          </span>
+        </div>
+
+        <div class="cst-field">
+          <span class="cst-quad cst-quad--tl meta-xs">虚拟 · 语言</span>
+          <span class="cst-quad cst-quad--tr meta-xs">虚拟 · 行动</span>
+          <span class="cst-quad cst-quad--bl meta-xs">物理 · 语言</span>
+          <span class="cst-quad cst-quad--br meta-xs">物理 · 行动</span>
+
+          <svg class="cst-sky" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <g class="cst-dust">
+              {dust.map((s, i) => (
+                <circle
+                  class="cst-dust-dot"
+                  cx={s.x}
+                  cy={s.y}
+                  r={s.r}
+                  fill="#eef2f8"
+                  fill-opacity={s.o}
+                  style={`--tw-d: ${s.d};`}
+                  data-i={i}
+                />
+              ))}
+            </g>
+            <g class="cst-links">
+              {links.map((l) => (
+                <line
+                  class="cst-link"
+                  data-from={l.a}
+                  data-to={l.b}
+                  x1={l.from.x}
+                  y1={l.from.y}
+                  x2={l.to.x}
+                  y2={l.to.y}
+                />
+              ))}
+            </g>
+            <line
+              class="cst-guide"
+              data-cst-guide="v"
+              x1={initial.x}
+              y1="0"
+              x2={initial.x}
+              y2="100"
+            />
+            <line
+              class="cst-guide"
+              data-cst-guide="h"
+              x1="0"
+              y1={initial.y}
+              x2="100"
+              y2={initial.y}
+            />
+          </svg>
+
+          <button type="button" class="cst-orbit-btn" data-cst-go aria-label="切换到下一个研究方向">
+            <span aria-hidden="true">✦</span> 切换星点
+          </button>
+
+          {directions.map((d, i) => (
+            <button
+              type="button"
+              class:list={["cst-node", { "is-active": d.id === initial.id }]}
+              data-dir={d.id}
+              data-x={d.x}
+              data-y={d.y}
+              style={`left: ${d.x}%; top: ${d.y}%; --float-d: ${i * -1.3}s;`}
+              aria-pressed={d.id === initial.id ? "true" : "false"}
+              aria-label={`${d.no} ${d.title}：${d.blurb}`}
+            >
+              <span class="cst-star" aria-hidden="true"></span>
+              <span class="cst-node-no meta-xs" aria-hidden="true">
+                {d.no}
+              </span>
+              <span class="cst-node-name">{d.title}</span>
+            </button>
+          ))}
+
+          <span class="cst-shoot" aria-hidden="true"></span>
+        </div>
+
+        <div class="cst-map-foot meta-xs">
+          <span>悬停 / 点击星点切换方向</span>
+          <span>4 DIRECTIONS</span>
+        </div>
+      </div>
+
+      <aside class="cst-detail plate plate-corners" data-cst-detail>
+        <div class="cst-detail-top meta-xs">
+          <span class="cst-detail-no" data-detail-no>
+            {initial.no} / 04
+          </span>
+          <span>DIRECTION / 方向</span>
+        </div>
+        <div class="cst-detail-body" data-detail-body>
+          <div class="cst-en" data-detail-en>
+            {initial.latin}
+          </div>
+          <h3 class="cst-name" data-detail-name>
+            {initial.title}
+          </h3>
+          <p class="cst-blurb" data-detail-blurb>
+            {initial.blurb}
+          </p>
+          <div class="cst-tags" data-detail-tags>
+            {initial.tags.map((tag) => (
+              <span class="cst-tag">{tag}</span>
+            ))}
+          </div>
+        </div>
+        <div class="cst-detail-foot meta-xs">
+          <span>x 轴 语言 → 行动</span>
+          <span>y 轴 虚拟 → 物理</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="application/json" data-cst-data set:html={JSON.stringify(directions)} />
+</section>
+
+<script>
+  type DirData = {
+    id: string;
+    no: string;
+    title: string;
+    latin: string;
+    x: number;
+    y: number;
+    blurb: string;
+    tags: string[];
+  };
+
+  const initConstellation = () => {
+    const map = document.querySelector<HTMLElement>("[data-cst-map]");
+    const dataEl = document.querySelector<HTMLScriptElement>("[data-cst-data]");
+    const detail = document.querySelector<HTMLElement>("[data-cst-detail]");
+    if (!map || !dataEl || !detail || map.dataset.ready === "1") return;
+    map.dataset.ready = "1";
+
+    const directions = JSON.parse(dataEl.textContent || "[]") as DirData[];
+    const nodes = Array.from(map.querySelectorAll<HTMLButtonElement>(".cst-node"));
+    const links = Array.from(map.querySelectorAll<SVGLineElement>(".cst-link"));
+    const guideV = map.querySelector<SVGLineElement>('[data-cst-guide="v"]');
+    const guideH = map.querySelector<SVGLineElement>('[data-cst-guide="h"]');
+    const coords = map.querySelector<HTMLElement>("[data-cst-coords]");
+    const detailNo = detail.querySelector<HTMLElement>("[data-detail-no]");
+    const detailEn = detail.querySelector<HTMLElement>("[data-detail-en]");
+    const detailName = detail.querySelector<HTMLElement>("[data-detail-name]");
+    const detailBlurb = detail.querySelector<HTMLElement>("[data-detail-blurb]");
+    const detailTags = detail.querySelector<HTMLElement>("[data-detail-tags]");
+    const detailBody = detail.querySelector<HTMLElement>("[data-detail-body]");
+    const goBtn = map.querySelector<HTMLButtonElement>("[data-cst-go]");
+    const reduceMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let currentId = "";
+
+    const activate = (id: string, animate = true) => {
+      const d = directions.find((item) => item.id === id);
+      if (!d || id === currentId) return;
+      currentId = id;
+
+      for (const node of nodes) {
+        const on = node.dataset.dir === id;
+        node.classList.toggle("is-active", on);
+        node.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      for (const line of links) {
+        const touching = line.dataset.from === id || line.dataset.to === id;
+        line.classList.toggle("is-lit", touching);
+      }
+      if (guideV) {
+        guideV.setAttribute("x1", String(d.x));
+        guideV.setAttribute("x2", String(d.x));
+      }
+      if (guideH) {
+        guideH.setAttribute("y1", String(d.y));
+        guideH.setAttribute("y2", String(d.y));
+      }
+      if (coords) coords.textContent = `x ${d.x} · y ${d.y}`;
+      if (detailNo) detailNo.textContent = `${d.no} / 04`;
+      if (detailEn) detailEn.textContent = d.latin;
+      if (detailName) detailName.textContent = d.title;
+      if (detailBlurb) detailBlurb.textContent = d.blurb;
+      if (detailTags) {
+        detailTags.replaceChildren(
+          ...d.tags.map((tag) => {
+            const span = document.createElement("span");
+            span.className = "cst-tag";
+            span.textContent = tag;
+            return span;
+          }),
+        );
+      }
+      if (animate && detailBody && !reduceMql.matches && typeof detailBody.animate === "function") {
+        detailBody.animate(
+          [
+            { opacity: 0, transform: "translateY(10px)" },
+            { opacity: 1, transform: "translateY(0)" },
+          ],
+          { duration: 360, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+        );
+      }
+    };
+
+    for (const node of nodes) {
+      const id = node.dataset.dir;
+      if (!id) continue;
+      node.addEventListener("pointerenter", () => activate(id));
+      node.addEventListener("focus", () => activate(id));
+      node.addEventListener("click", () => activate(id));
+    }
+
+    goBtn?.addEventListener("click", () => {
+      const currentIndex = directions.findIndex((d) => d.id === currentId);
+      const next = directions[(currentIndex + 1) % directions.length];
+      if (next) activate(next.id);
+    });
+
+    const initialId = nodes.find((n) => n.classList.contains("is-active"))?.dataset.dir;
+    if (initialId) {
+      currentId = "";
+      activate(initialId, false);
+    }
+  };
+
+  document.addEventListener("astro:page-load", initConstellation);
+  initConstellation();
+</script>
+
+<style>
+  .cst-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.36fr) minmax(0, 0.64fr);
+    gap: clamp(1.1rem, 2vw, 1.75rem);
+    margin-top: clamp(2.2rem, 4vw, 3.75rem);
+    align-items: stretch;
+  }
+  .cst-map {
+    border-radius: var(--r-lg);
+    padding: 1rem 1.1rem 0.85rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .cst-map-top,
+  .cst-map-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    color: var(--haze);
+  }
+  .cst-map-top {
+    padding-bottom: 0.75rem;
+  }
+  .cst-map-foot {
+    padding-top: 0.7rem;
+    color: rgb(126 141 164 / 0.72);
+  }
+  .cst-readout {
+    color: rgb(220 192 138 / 0.82);
+  }
+  .cst-field {
+    position: relative;
+    flex: 1;
+    min-height: clamp(20rem, 34vw, 27rem);
+    border-block: 1px solid rgb(238 242 248 / 0.08);
+    background:
+      radial-gradient(64% 58% at 50% 46%, rgb(51 72 108 / 0.28), transparent 72%),
+      radial-gradient(circle at 28% 32%, rgb(107 131 169 / 0.14), transparent 46%),
+      radial-gradient(circle at 72% 72%, rgb(217 119 69 / 0.08), transparent 44%);
+    overflow: hidden;
+    border-radius: 4px;
+  }
+  .cst-field::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(88%, 30rem);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    border: 1px dashed rgb(238 242 248 / 0.09);
+    box-shadow:
+      0 0 0 1.2rem rgb(238 242 248 / 0.018),
+      0 0 0 3.4rem rgb(238 242 248 / 0.012);
+    pointer-events: none;
+  }
+  .cst-quad {
+    position: absolute;
+    z-index: 2;
+    color: rgb(126 141 164 / 0.58);
+    pointer-events: none;
+    letter-spacing: 0.14em;
+  }
+  .cst-quad--tl {
+    left: 0.85rem;
+    top: 0.75rem;
+  }
+  .cst-quad--tr {
+    right: 0.85rem;
+    top: 0.75rem;
+  }
+  .cst-quad--bl {
+    left: 0.85rem;
+    bottom: 0.75rem;
+  }
+  .cst-quad--br {
+    right: 0.85rem;
+    bottom: 0.75rem;
+  }
+
+  .cst-sky {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .cst-link {
+    stroke: rgb(157 178 208 / 0.22);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    transition:
+      stroke 0.35s var(--ease-harmony),
+      stroke-width 0.35s var(--ease-harmony),
+      opacity 0.35s;
+    opacity: 0.8;
+  }
+  .cst-link.is-lit {
+    stroke: rgb(220 192 138 / 0.85);
+    stroke-width: 1.3;
+    stroke-dasharray: 5 7;
+    animation: cst-flow 1.6s linear infinite;
+    opacity: 1;
+  }
+  .cst-guide {
+    stroke: rgb(217 119 69 / 0.55);
+    stroke-width: 1;
+    stroke-dasharray: 3 6;
+    vector-effect: non-scaling-stroke;
+    transition:
+      x1 0.45s var(--ease-emphasized),
+      x2 0.45s var(--ease-emphasized),
+      y1 0.45s var(--ease-emphasized),
+      y2 0.45s var(--ease-emphasized);
+  }
+  .cst-dust-dot {
+    animation: cst-twinkle 3.8s ease-in-out infinite alternate;
+    animation-delay: calc(var(--tw-d) * 0.11s);
+  }
+  .cst-shoot {
+    position: absolute;
+    top: 14%;
+    left: -12%;
+    width: 6.5rem;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(238 242 248 / 0.85));
+    transform: rotate(19deg);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
+    animation: cst-shoot 9s ease-in infinite 2.2s;
+  }
+
+  .cst-node {
+    position: absolute;
+    z-index: 5;
+    translate: -50% -50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.24rem;
+    padding: 0.35rem 0.55rem;
+    color: var(--mist);
+    border-radius: var(--r-md);
+    transition:
+      color 0.24s,
+      background 0.24s;
+    animation: cst-float 6.5s ease-in-out infinite alternate;
+    animation-delay: var(--float-d, 0s);
+  }
+  .cst-node:hover,
+  .cst-node.is-active {
+    color: var(--star);
+  }
+  .cst-star {
+    position: relative;
+    width: 0.72rem;
+    height: 0.72rem;
+    border-radius: 50%;
+    background: #cdd8ea;
+    box-shadow:
+      0 0 6px rgb(157 178 208 / 0.8),
+      0 0 16px rgb(107 131 169 / 0.35);
+    transition:
+      background 0.24s,
+      box-shadow 0.28s,
+      transform 0.28s var(--ease-emphasized);
+  }
+  .cst-star::before,
+  .cst-star::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    background: linear-gradient(90deg, transparent, rgb(238 242 248 / 0.85), transparent);
+    opacity: 0.55;
+    transition: opacity 0.25s;
+  }
+  .cst-star::before {
+    width: 1.9rem;
+    height: 1px;
+  }
+  .cst-star::after {
+    width: 1px;
+    height: 1.9rem;
+    background: linear-gradient(180deg, transparent, rgb(238 242 248 / 0.85), transparent);
+  }
+  .cst-node:hover .cst-star,
+  .cst-node.is-active .cst-star {
+    background: #ffe6bd;
+    box-shadow:
+      0 0 10px rgb(220 192 138 / 0.95),
+      0 0 26px rgb(217 119 69 / 0.55);
+    transform: scale(1.3);
+  }
+  .cst-node.is-active .cst-star::after {
+    content: "";
+    position: absolute;
+    inset: -0.65rem;
+    border: 1px solid rgb(220 192 138 / 0.6);
+    border-radius: 50%;
+    background: none;
+    width: auto;
+    height: auto;
+    translate: none;
+    animation: cst-ping 2.2s var(--ease-emphasized) infinite;
+  }
+  .cst-node:hover .cst-star::before,
+  .cst-node:hover .cst-star::after,
+  .cst-node.is-active .cst-star::before {
+    opacity: 1;
+  }
+  .cst-node-no {
+    color: rgb(220 192 138 / 0.78);
+    line-height: 1;
+  }
+  .cst-node-name {
+    font-family: var(--font-display);
+    font-size: clamp(0.86rem, 1.15vw, 1.08rem);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    white-space: nowrap;
+    padding: 0.08rem 0.35rem;
+    border-radius: 4px;
+    transition:
+      background 0.24s,
+      color 0.24s;
+  }
+  .cst-node.is-active .cst-node-name {
+    background: rgb(7 12 21 / 0.78);
+    box-shadow: 0 0 0 1px rgb(220 192 138 / 0.22);
+  }
+
+  .cst-orbit-btn {
+    position: absolute;
+    z-index: 6;
+    right: 0.85rem;
+    bottom: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.65rem;
+    border: 1px solid rgb(238 242 248 / 0.12);
+    border-radius: 999px;
+    background: rgb(7 12 21 / 0.62);
+    color: var(--mist);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+    backdrop-filter: blur(8px);
+    transition:
+      color 0.2s,
+      border-color 0.2s;
+  }
+  .cst-orbit-btn span {
+    color: var(--gold);
+  }
+  .cst-orbit-btn:hover {
+    color: var(--star);
+    border-color: rgb(220 192 138 / 0.45);
+  }
+
+  .cst-detail {
+    border-radius: var(--r-lg);
+    padding: clamp(1.25rem, 2.2vw, 1.9rem);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .cst-detail::after {
+    content: "";
+    position: absolute;
+    right: -2.5rem;
+    top: -2.5rem;
+    width: 12rem;
+    height: 12rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(217 119 69 / 0.18), transparent 66%);
+    pointer-events: none;
+  }
+  .cst-detail-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    color: var(--haze);
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid rgb(238 242 248 / 0.09);
+  }
+  .cst-detail-no {
+    color: rgb(220 192 138 / 0.9);
+  }
+  .cst-detail-body {
+    margin-top: 1.15rem;
+  }
+  .cst-en {
+    font-family: "Instrument Serif", Georgia, serif;
+    font-style: italic;
+    font-size: clamp(1.3rem, 2.1vw, 1.85rem);
+    line-height: 1.15;
+    background: linear-gradient(96deg, #e2b76b, #f4e4c8 55%, #d97745);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .cst-name {
+    margin-top: 0.45rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.95rem, 3.2vw, 2.75rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--star);
+  }
+  .cst-blurb {
+    margin-top: 0.95rem;
+    color: var(--mist);
+    font-size: 0.93rem;
+    line-height: 1.9;
+  }
+  .cst-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 1.25rem;
+  }
+  .cst-tag {
+    padding: 0.24rem 0.6rem;
+    border: 1px solid rgb(238 242 248 / 0.14);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+    color: var(--azure-soft);
+    background: rgb(157 178 208 / 0.05);
+  }
+  .cst-detail-foot {
+    margin-top: auto;
+    padding-top: 1.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.2rem;
+    color: rgb(126 141 164 / 0.68);
+  }
+
+  @keyframes cst-flow {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+  @keyframes cst-twinkle {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 0.9;
+    }
+  }
+  @keyframes cst-shoot {
+    0%,
+    78% {
+      opacity: 0;
+      translate: 0 0;
+    }
+    80% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 0.9;
+      translate: 34rem 11rem;
+    }
+    92%,
+    100% {
+      opacity: 0;
+      translate: 34rem 11rem;
+    }
+  }
+  @keyframes cst-float {
+    to {
+      transform: translateY(-5px);
+    }
+  }
+  @keyframes cst-ping {
+    0% {
+      transform: scale(0.7);
+      opacity: 0.9;
+    }
+    75%,
+    100% {
+      transform: scale(1.75);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cst-node,
+    .cst-dust-dot,
+    .cst-shoot,
+    .cst-link.is-lit,
+    .cst-node.is-active .cst-star::after {
+      animation: none !important;
+    }
+  }
+  @media (max-width: 900px) {
+    .cst-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cst-field {
+      min-height: clamp(20rem, 72vw, 27rem);
+    }
+  }
+  @media (max-width: 640px) {
+    .cst-map {
+      padding: 0.8rem 0.75rem 0.7rem;
+    }
+    .cst-map-foot {
+      font-size: 0.56rem;
+    }
+    .cst-quad {
+      font-size: 0.52rem;
+      letter-spacing: 0.06em;
+    }
+    .cst-quad--tl,
+    .cst-quad--bl {
+      left: 0.55rem;
+    }
+    .cst-quad--tr,
+    .cst-quad--br {
+      right: 0.55rem;
+    }
+    .cst-node {
+      padding: 0.25rem 0.3rem;
+      gap: 0.18rem;
+    }
+    .cst-node-name {
+      font-size: 0.78rem;
+    }
+    .cst-orbit-btn {
+      right: 0.55rem;
+      bottom: 0.5rem;
+      padding: 0.26rem 0.5rem;
+      font-size: 0.56rem;
+    }
+    .cst-shoot {
+      display: none;
+    }
+  }
+</style>

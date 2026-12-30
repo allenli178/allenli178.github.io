@@ -1,0 +1,59 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { withBase } from "../utils/base";
+---
+
+<BaseLayout title="记录未找到" description="页面不存在。">
+  <section class="container lost">
+    <div class="lost-bar meta reveal">ERROR 404 — RECORD NOT FOUND</div>
+
+    <h1 class="lost-title display-lg reveal">
+      这条记录
+      <br />
+      <span class="text-outline">不存在。</span>
+    </h1>
+
+    <p class="lost-desc reveal">链接可能已经过期，或者它从来没有被归档。下面是一片空的观测区。</p>
+
+    <div class="lost-actions reveal">
+      <a href={withBase("/")} class="btn-solid">
+        ← 回到首页
+      </a>
+      <a href={withBase("/blog/")} class="btn-ghost">
+        读笔记
+      </a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .lost {
+    padding-top: clamp(4rem, 12vw, 9rem);
+    padding-bottom: clamp(4rem, 10vw, 8rem);
+    min-height: 62vh;
+  }
+
+  .lost-bar {
+    color: var(--ember);
+  }
+
+  .lost-title {
+    margin-top: 1.5rem;
+    color: var(--star);
+  }
+
+  .lost-desc {
+    margin-top: 1.5rem;
+    max-width: 46ch;
+    color: var(--mist);
+    font-size: 1rem;
+    line-height: 1.9;
+  }
+
+  .lost-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    margin-top: 2.25rem;
+  }
+</style>

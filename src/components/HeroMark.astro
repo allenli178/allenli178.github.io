@@ -1,0 +1,117 @@
+---
+import HorizonBadge from "./HorizonBadge.astro";
+
+interface Props {
+  size?: number;
+}
+const { size = 400 } = Astro.props;
+---
+
+<div class="hero-mark">
+  <div class="hero-mark__disc">
+    <svg class="hero-mark__ring" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+      <circle
+        cx="200"
+        cy="200"
+        r="188"
+        stroke="#eef2f8"
+        stroke-opacity="0.24"
+        stroke-width="1"
+        stroke-linecap="round"
+        stroke-dasharray="0.9 9"
+      ></circle>
+      <path
+        d="M200 12v20M388 200h-20M200 388v-20M12 200h20"
+        stroke="#dcc08a"
+        stroke-opacity="0.6"
+        stroke-width="1.4"
+      ></path>
+      <g class="hero-mark__orbit">
+        <circle
+          cx="200"
+          cy="200"
+          r="170"
+          stroke="#dcc08a"
+          stroke-opacity="0.32"
+          stroke-width="1.2"
+          stroke-linecap="round"
+          stroke-dasharray="54 1014"
+          transform="rotate(34 200 200)"
+        ></circle>
+      </g>
+      <g class="hero-mark__sweep">
+        <circle
+          cx="200"
+          cy="200"
+          r="188"
+          stroke="#e2b76b"
+          stroke-opacity="0.55"
+          stroke-width="1.3"
+          stroke-linecap="round"
+          stroke-dasharray="22 1159"
+          transform="rotate(-108 200 200)"
+        ></circle>
+      </g>
+    </svg>
+
+    <HorizonBadge size={size} uid="mark" title="圆形地平线徽标：淡蓝星空与红橙弧形地平线" />
+  </div>
+</div>
+
+<style>
+  .hero-mark {
+    position: relative;
+  }
+
+  .hero-mark__disc {
+    position: relative;
+  }
+
+  /* 视线环：一圈等距点刻 + 四向长刻，比圆角卡片更接近仪器 */
+  .hero-mark__ring {
+    position: absolute;
+    inset: -7%;
+    width: 114%;
+    height: 114%;
+  }
+
+  .hero-mark__sweep,
+  .hero-mark__orbit {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-mark__sweep {
+      animation: hero-mark-sweep 150s linear infinite;
+    }
+
+    /* 内圈短弧反向慢转，与外圈形成两个不同周期的读数 */
+    .hero-mark__orbit {
+      animation: hero-mark-orbit 96s linear infinite;
+    }
+
+    /* 圆盘极慢浮动，和身后静止的弧线拉开一层 */
+    .hero-mark__disc {
+      animation: hero-mark-float 15s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes hero-mark-sweep {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes hero-mark-orbit {
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+
+  @keyframes hero-mark-float {
+    to {
+      translate: 0 -6px;
+    }
+  }
+</style>

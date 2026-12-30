@@ -1,0 +1,92 @@
+---
+interface Props {
+  /** live 呼吸 · busy 快闪 · idle 常暗 */
+  state?: "live" | "busy" | "idle";
+  label?: string;
+  /** 标签本身的配色，默认雾灰 */
+  tone?: "haze" | "ember" | "gold";
+}
+const { state = "live", label, tone = "haze" } = Astro.props;
+---
+
+<span class={"led led--" + state + " led--" + tone}>
+  <span class="led-dot" aria-hidden="true"></span>
+  {label && <span class="led-label">{label}</span>}
+</span>
+
+<style>
+  .led {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .led-dot {
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--ember);
+  }
+
+  .led--idle .led-dot {
+    background-color: var(--azure);
+    opacity: 0.45;
+  }
+
+  .led-label {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    line-height: 1.6;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .led--haze .led-label {
+    color: var(--haze);
+  }
+
+  .led--ember .led-label {
+    color: var(--ember);
+  }
+
+  .led--gold .led-label {
+    color: var(--gold);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .led--live .led-dot {
+      animation: status-led-live 2.6s var(--ease-measure) infinite;
+    }
+
+    .led--busy .led-dot {
+      animation: status-led-busy 1.05s steps(2, jump-none) infinite;
+    }
+  }
+
+  @keyframes status-led-live {
+    0%,
+    100% {
+      opacity: 0.4;
+      box-shadow: 0 0 4px rgb(217 119 69 / 0.35);
+    }
+    50% {
+      opacity: 1;
+      box-shadow: 0 0 11px rgb(217 119 69 / 0.85);
+    }
+  }
+
+  @keyframes status-led-busy {
+    0%,
+    49% {
+      opacity: 1;
+      box-shadow: 0 0 10px rgb(217 119 69 / 0.8);
+    }
+    50%,
+    100% {
+      opacity: 0.25;
+      box-shadow: 0 0 3px rgb(217 119 69 / 0.3);
+    }
+  }
+</style>

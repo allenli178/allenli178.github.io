@@ -1,0 +1,289 @@
+---
+import StatusLed from "./StatusLed.astro";
+import { withBase } from "../utils/base";
+
+interface Props {
+  email: string;
+  /** 板面下方的说明文字 */
+  note?: string;
+}
+const {
+  email,
+  note = "你在读到的每一个项目，都是从「这个能不能天天用」开始的。如果你也在做类似的事，写信来聊聊。",
+} = Astro.props;
+---
+
+<div class="board plate plate-corners">
+  <svg class="board-radar" viewBox="0 0 76 72" fill="none" aria-hidden="true">
+    <circle class="rad-dish" cx="15" cy="36" r="13" />
+    <circle class="rad-core" cx="15" cy="36" r="3" />
+    <path class="rad-arc rad-a1" d="M29 24 A 17 17 0 0 1 29 48" />
+    <path class="rad-arc rad-a2" d="M41 16 A 28 28 0 0 1 41 56" />
+    <path class="rad-arc rad-a3" d="M53 8 A 39 39 0 0 1 53 64" />
+  </svg>
+
+  <div class="board-text">
+    <span class="board-k">
+      <StatusLed state="live" label="SIGNAL / 书信" tone="ember" />
+    </span>
+    <a class="board-mail" href={`mailto:${email}`}>
+      <span class="board-tag">TX</span>
+      <span class="board-addr">{email}</span>
+      <span class="board-cursor" aria-hidden="true"></span>
+    </a>
+    <p class="board-note">{note}</p>
+  </div>
+
+  <div class="board-actions">
+    <a href={`mailto:${email}`} class="btn-solid">
+      写邮件 ↗
+    </a>
+    <a href={withBase("/rss.xml")} class="btn-ghost" data-astro-reload>
+      RSS
+    </a>
+  </div>
+</div>
+
+<style>
+  .board {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+    align-items: center;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  /* 悬停时一道扫描带掠过板面 */
+  .board::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -45%;
+    height: 45%;
+    background: linear-gradient(to bottom, transparent, rgb(217 119 69 / 0.08), transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .board:hover::after {
+    opacity: 1;
+    animation: board-scan 1.7s var(--ease-measure);
+  }
+
+  @keyframes board-scan {
+    to {
+      top: 100%;
+    }
+  }
+
+  .board-radar {
+    width: clamp(3.25rem, 5vw, 4.5rem);
+    height: auto;
+    overflow: visible;
+  }
+
+  .rad-dish {
+    fill: none;
+    stroke: rgb(157 178 208 / 0.35);
+    stroke-width: 1;
+    stroke-dasharray: 2 5;
+  }
+
+  .rad-core {
+    fill: var(--ember);
+    filter: drop-shadow(0 0 5px rgb(217 119 69 / 0.8));
+    transition: filter 0.35s var(--ease-harmony);
+  }
+
+  .rad-arc {
+    fill: none;
+    stroke: rgb(217 119 69 / 0.65);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    transform-origin: 15px 36px;
+    transition: stroke 0.35s var(--ease-harmony);
+  }
+
+  .rad-a1 {
+    opacity: 0.42;
+  }
+
+  .rad-a2 {
+    opacity: 0.26;
+  }
+
+  .rad-a3 {
+    animation: rad-ping 3.4s var(--ease-measure) infinite;
+  }
+
+  .board:hover .rad-a3 {
+    animation-duration: 1.6s;
+  }
+
+  .board:hover .rad-arc {
+    stroke: rgb(217 119 69 / 0.95);
+  }
+
+  .board:hover .rad-core {
+    filter: drop-shadow(0 0 10px rgb(217 119 69 / 1));
+  }
+
+  @keyframes rad-ping {
+    0% {
+      opacity: 0;
+      transform: scale(0.66);
+    }
+    20% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.06);
+    }
+  }
+
+  .board-text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .board-k {
+    display: inline-flex;
+  }
+
+  .board-mail {
+    position: relative;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    max-width: 100%;
+    margin-top: 0.75rem;
+    font-size: clamp(0.875rem, 1.55vw, 1.1875rem);
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    color: var(--star);
+    transition: color 0.24s var(--ease-harmony);
+  }
+
+  .board-tag {
+    padding: 0.12rem 0.34rem;
+    border: 1px solid rgb(217 119 69 / 0.5);
+    border-radius: 2px;
+    color: var(--ember);
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+    align-self: center;
+  }
+
+  .board-addr {
+    font-family: var(--font-mono);
+  }
+
+  .board-cursor {
+    width: 0.5em;
+    height: 1.05em;
+    background-color: var(--ember);
+    align-self: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .board-cursor {
+      animation: board-caret 1.15s steps(2, jump-none) infinite;
+    }
+  }
+
+  @keyframes board-caret {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .board-mail::after {
+    content: "";
+    position: absolute;
+    inset: -0.4rem -0.7rem;
+    border: 1px solid rgb(217 119 69 / 0.55);
+    border-radius: var(--r-sm);
+    opacity: 0;
+    pointer-events: none;
+    animation: board-ring 3.2s var(--ease-measure) infinite;
+  }
+
+  @keyframes board-ring {
+    0% {
+      opacity: 0.55;
+      transform: scale(0.94);
+    }
+    70% {
+      opacity: 0;
+      transform: scale(1.07);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.07);
+    }
+  }
+
+  .board-mail:hover {
+    color: var(--ember);
+  }
+
+  .board-note {
+    margin-top: 0.9rem;
+    max-width: 44ch;
+    color: var(--haze);
+    font-size: 0.875rem;
+    line-height: 1.9;
+  }
+
+  .board-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    align-items: center;
+  }
+
+  @media (max-width: 1000px) {
+    .board {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* 窄屏上信号图形退到卡片右上角，当水印用 */
+    .board-radar {
+      position: absolute;
+      top: clamp(1.5rem, 3vw, 2.5rem);
+      right: clamp(1.5rem, 3vw, 2.5rem);
+      width: 3.25rem;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .board-text,
+    .board-actions {
+      grid-column: 1;
+      position: relative;
+      z-index: 1;
+    }
+
+    .board-actions {
+      align-items: flex-start;
+    }
+  }
+</style>

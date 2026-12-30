@@ -1,0 +1,405 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import DocRail from "../components/DocRail.astro";
+import RelatedList from "../components/RelatedList.astro";
+import { formatDate } from "../utils/date";
+import { withBase } from "../utils/base";
+
+interface NavItem {
+  title: string;
+  href: string;
+}
+
+interface RelatedItem {
+  title: string;
+  href: string;
+  meta: string;
+}
+
+interface TocItem {
+  text: string;
+  slug: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  pubDate: Date;
+  updatedDate?: Date;
+  tags?: string[];
+  minutes?: number;
+  type?: string;
+  /** 档号，例如 R-03 */
+  code?: string;
+  toc?: TocItem[];
+  prev?: NavItem | null;
+  next?: NavItem | null;
+  /** 相关记录 */
+  related?: RelatedItem[];
+}
+
+const {
+  title,
+  description,
+  pubDate,
+  updatedDate,
+  tags = [],
+  minutes,
+  type = "笔记",
+  code = "R-00",
+  toc = [],
+  prev = null,
+  next = null,
+  related = [],
+} = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="progress" aria-hidden="true">
+    <span class="progress-bar"></span>
+    <span class="progress-ticks"></span>
+  </div>
+
+  <article class="doc container">
+    <div class="doc-grid">
+      <DocRail
+        code={code}
+        href={withBase("/blog/")}
+        backLabel="返回索引"
+        reads={[
+          { k: "日期 / DATE", v: formatDate(pubDate) },
+          ...(minutes ? [{ k: "时长 / READ", v: `${minutes} MIN` }] : []),
+        ]}
+        tags={tags}
+        toc={toc}
+      />
+
+      <div class="doc-main">
+        <div class="doc-bar reveal">
+          <span class="meta doc-type">{type}</span>
+          <span class="doc-line"></span>
+          <span class="meta doc-date">{formatDate(pubDate)}</span>
+          {minutes && <span class="meta doc-read">{minutes} MIN READ</span>}
+        </div>
+
+        <h1 class="doc-title reveal">{title}</h1>
+
+        <div class="doc-abstract reveal">
+          <span class="doc-abstract-k meta">摘要 / ABSTRACT</span>
+          <p class="doc-lead">{description}</p>
+        </div>
+
+        <div class="prose doc-body reveal">
+          <slot />
+        </div>
+
+        {(prev || next) && (
+          <nav class="doc-nav reveal" aria-label="相邻记录">
+            {prev && (
+              <a class="nav-card" href={prev.href}>
+                <span class="nav-k">← 上一条 / PREV</span>
+                <span class="nav-title">{prev.title}</span>
+              </a>
+            )}
+            {next && (
+              <a class="nav-card nav-card--next" href={next.href}>
+                <span class="nav-k">下一条 / NEXT →</span>
+                <span class="nav-title">{next.title}</span>
+              </a>
+            )}
+          </nav>
+        )}
+
+        <RelatedList label="相关记录" sub="RELATED" items={related} />
+
+        <footer class="doc-foot reveal">
+          <span class="doc-seal" aria-hidden="true">
+            <span class="doc-seal-k">END</span>
+            <span class="doc-seal-t">END OF RECORD</span>
+          </span>
+          <span class="meta doc-end">
+            {updatedDate ? `UPDATED ${formatDate(updatedDate)}` : `${code} · 归档完好`}
+          </span>
+        </footer>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  let stopScroll: (() => void) | null = null;
+
+  const initProgress = () => {
+    const bar = document.querySelector<HTMLElement>(".progress-bar");
+    if (!bar || bar.dataset.ready) return;
+    bar.dataset.ready = "1";
+
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? window.scrollY / max : 0;
+      bar.style.transform = `scaleX(${ratio})`;
+    };
+
+    stopScroll?.();
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    stopScroll = () => window.removeEventListener("scroll", onScroll);
+  };
+
+  document.addEventListener("astro:page-load", initProgress);
+  initProgress();
+</script>
+
+<style>
+  /* 阅读进度：一条带刻度的游标 */
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 70;
+    background-color: rgb(4 8 16 / 0.55);
+  }
+
+  .progress-bar {
+    display: block;
+    height: 100%;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, var(--gold), var(--ember));
+  }
+
+  .progress-ticks {
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      to right,
+      rgb(157 178 208 / 0.3) 0 1px,
+      transparent 1px 24px
+    );
+    -webkit-mask-image: linear-gradient(to right, black, rgb(0 0 0 / 0.2));
+    mask-image: linear-gradient(to right, black, rgb(0 0 0 / 0.2));
+    pointer-events: none;
+  }
+
+  .doc {
+    padding-top: clamp(2rem, 4vw, 3.5rem);
+    padding-bottom: 4rem;
+  }
+
+  .doc-grid {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+
+  .doc-main {
+    min-width: 0;
+  }
+
+  .doc-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.875rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .doc-type {
+    color: var(--ember);
+  }
+
+  .doc-line {
+    flex: 1;
+    height: 1px;
+    background: var(--line-soft);
+  }
+
+  .doc-date,
+  .doc-read {
+    color: var(--haze);
+  }
+
+  .doc-title {
+    margin-top: 1.75rem;
+    color: var(--star);
+    font-size: clamp(1.9rem, 4.4vw, 3.2rem);
+    font-weight: 500;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+  }
+
+  /* 摘要条：档案正文最上面那一条 */
+  .doc-abstract {
+    margin-top: 1.35rem;
+    padding: 1rem 1.15rem;
+    border-left: 2px solid rgb(217 119 69 / 0.55);
+    background-image: linear-gradient(100deg, rgb(217 119 69 / 0.05), transparent 62%);
+  }
+
+  .doc-abstract-k {
+    color: var(--haze);
+    font-size: 0.5rem;
+  }
+
+  .doc-lead {
+    margin-top: 0.5rem;
+    max-width: 56ch;
+    color: var(--mist);
+    font-size: 1.0625rem;
+    line-height: 1.9;
+  }
+
+  .doc-body {
+    margin-top: 2.75rem;
+    padding-top: 2.25rem;
+    border-top: 1px solid var(--line);
+    counter-reset: para;
+  }
+
+  /* 段落编号：像档案正文那样逐段打号 */
+  .doc-body > :global(p) {
+    position: relative;
+    padding-left: 2.1rem;
+  }
+
+  .doc-body > :global(p)::before {
+    counter-increment: para;
+    content: counter(para, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 0.5em;
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.08em;
+    color: var(--navy);
+  }
+
+  /* 小节标题：先来一条发丝线，再压一个节号 */
+  .doc-body > :global(h2) {
+    position: relative;
+    padding-top: 1.75rem;
+    margin-top: 2.25rem;
+    border-top: 1px solid var(--line-soft);
+    scroll-margin-top: 5rem;
+  }
+
+  .doc-body > :global(h2)::before {
+    content: "§";
+    position: absolute;
+    left: 0;
+    top: 1.95rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ember);
+  }
+
+  /* ============ 相邻记录 ============ */
+  .doc-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 3rem;
+  }
+
+  .nav-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.95rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    transition:
+      border-color 0.3s var(--ease-harmony),
+      background-color 0.3s var(--ease-harmony),
+      transform 0.35s var(--ease-harmony);
+  }
+
+  .nav-card:hover {
+    border-color: rgb(220 192 138 / 0.45);
+    background-color: rgb(217 119 69 / 0.05);
+    transform: translateY(-2px);
+  }
+
+  .nav-card--next {
+    text-align: right;
+  }
+
+  .nav-k {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--haze);
+  }
+
+  .nav-title {
+    color: var(--mist);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .nav-card:hover .nav-title {
+    color: var(--gold);
+  }
+
+  /* ============ 封条 ============ */
+  .doc-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .doc-seal {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid rgb(217 119 69 / 0.45);
+    border-radius: 2px;
+    color: rgb(217 119 69 / 0.72);
+    transform: rotate(-2deg);
+  }
+
+  .doc-seal-k {
+    font-family: var(--font-mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.18em;
+  }
+
+  .doc-seal-t {
+    font-family: var(--font-mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.18em;
+    opacity: 0.75;
+  }
+
+  .doc-end {
+    color: var(--haze);
+  }
+
+  @media (max-width: 900px) {
+    .doc-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.75rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .doc-nav {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nav-card--next {
+      text-align: left;
+    }
+  }
+</style>

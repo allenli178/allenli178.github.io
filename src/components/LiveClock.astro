@@ -1,0 +1,135 @@
+---
+interface Props {
+  label?: string;
+  /** 是否显示秒 */
+  seconds?: boolean;
+  /** 是否把标签放在读数上方（默认同一行） */
+  stacked?: boolean;
+}
+const { label = "本地时间 / LOCAL", seconds = true, stacked = false } = Astro.props;
+---
+
+<span
+  class={"clock" + (stacked ? " clock--stacked" : "")}
+  data-clock
+  data-seconds={String(seconds)}
+>
+  <span class="clock-label">{label}</span>
+  <span class="clock-face">
+    <span class="clock-h" data-clock-h>
+      --
+    </span>
+    <span class="clock-sep">:</span>
+    <span class="clock-m" data-clock-m>
+      --
+    </span>
+    <span class="clock-sep clock-sep--s" data-clock-sep-s>
+      :
+    </span>
+    <span class="clock-s" data-clock-s>
+      --
+    </span>
+  </span>
+</span>
+
+<script>
+  let ticker: number | null = null;
+
+  const initClocks = () => {
+    if (ticker !== null) {
+      window.clearInterval(ticker);
+      ticker = null;
+    }
+
+    const clocks = Array.from(document.querySelectorAll<HTMLElement>("[data-clock]"));
+    if (clocks.length === 0) return;
+
+    const pad = (n: number) => String(n).padStart(2, "0");
+
+    const paint = (el: HTMLElement) => {
+      const now = new Date();
+      const h = el.querySelector<HTMLElement>("[data-clock-h]");
+      const m = el.querySelector<HTMLElement>("[data-clock-m]");
+      const s = el.querySelector<HTMLElement>("[data-clock-s]");
+      const sepS = el.querySelector<HTMLElement>("[data-clock-sep-s]");
+      if (h) h.textContent = pad(now.getHours());
+      if (m) m.textContent = pad(now.getMinutes());
+      if (s) s.textContent = pad(now.getSeconds());
+      const withSeconds = el.dataset.seconds !== "false";
+      if (s) s.hidden = !withSeconds;
+      if (sepS) sepS.hidden = !withSeconds;
+    };
+
+    clocks.forEach(paint);
+    ticker = window.setInterval(() => clocks.forEach(paint), 1000);
+  };
+
+  document.addEventListener("astro:page-load", initClocks);
+  initClocks();
+</script>
+
+<style>
+  .clock {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .clock--stacked {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+
+  .clock-label {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    line-height: 1.6;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--haze);
+  }
+
+  .clock-face {
+    display: inline-flex;
+    align-items: baseline;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: 0.06em;
+    color: var(--star);
+  }
+
+  .clock--stacked .clock-face {
+    font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+
+  .clock-sep {
+    padding-inline: 0.12em;
+    color: var(--ember);
+  }
+
+  .clock-s {
+    color: var(--azure-soft);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .clock-sep {
+      animation: clock-sep 1s steps(2, jump-none) infinite;
+    }
+  }
+
+  @keyframes clock-sep {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0.35;
+    }
+  }
+</style>

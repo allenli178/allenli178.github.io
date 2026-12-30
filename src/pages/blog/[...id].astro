@@ -1,0 +1,76 @@
+---
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import PostLayout from "../../layouts/PostLayout.astro";
+import { estimateReadMinutes, formatShortDate } from "../../utils/date";
+import { withBase } from "../../utils/base";
+
+export async function getStaticPaths() {
+  const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+  );
+
+  return posts.map((post, i) => {
+    // 相关记录：共享同一个标签的其他笔记
+    const related = posts
+      .filter(
+        (other) =>
+          other.id !== post.id && other.data.tags.some((tag) => post.data.tags.includes(tag)),
+      )
+      .slice(0, 3)
+      .map((other) => ({
+        title: other.data.title,
+        href: withBase(`/blog/${other.id}/`),
+        meta: `${formatShortDate(other.data.pubDate)} · ${other.data.tags.slice(0, 2).join(" / ")}`,
+      }));
+
+    return {
+      params: { id: post.id },
+      props: {
+        post,
+        code: `R-${String(i + 1).padStart(2, "0")}`,
+        prev:
+          i > 0
+            ? { title: posts[i - 1].data.title, href: withBase(`/blog/${posts[i - 1].id}/`) }
+            : null,
+        next:
+          i < posts.length - 1
+            ? { title: posts[i + 1].data.title, href: withBase(`/blog/${posts[i + 1].id}/`) }
+            : null,
+        related,
+      },
+    };
+  });
+}
+
+interface Props {
+  post: CollectionEntry<"blog">;
+  code: string;
+  prev: { title: string; href: string } | null;
+  next: { title: string; href: string } | null;
+  related: { title: string; href: string; meta: string }[];
+}
+
+const { post, code, prev, next, related } = Astro.props;
+const { Content, headings } = await render(post);
+const minutes = estimateReadMinutes(post.body ?? "");
+const toc = headings
+  .filter((item) => item.depth === 2)
+  .map((item) => ({ text: item.text, slug: item.slug }));
+---
+
+<PostLayout
+  title={post.data.title}
+  description={post.data.description}
+  pubDate={post.data.pubDate}
+  updatedDate={post.data.updatedDate}
+  tags={post.data.tags}
+  minutes={minutes}
+  code={code}
+  toc={toc}
+  prev={prev}
+  next={next}
+  related={related}
+>
+  <Content />
+</PostLayout>

@@ -1,0 +1,137 @@
+---
+import "../styles/global.css";
+import Nav from "../components/Nav.astro";
+import Footer from "../components/Footer.astro";
+import StarBackground from "../components/StarBackground.astro";
+import { site } from "../config/site";
+import { withBase } from "../utils/base";
+import { ClientRouter } from "astro:transitions";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = site.description } = Astro.props;
+const pageTitle = title ? `${title} · ${site.name}` : site.title;
+---
+
+<!doctype html>
+<html lang="zh-CN" transition:name="root" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#070c15" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <ClientRouter />
+    <noscript>
+      <style>
+        .reveal,
+        .line-mask > .line-inner {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style>
+    </noscript>
+  </head>
+  <body>
+    <div id="top" aria-hidden="true"></div>
+    <div class="tape tape-fixed" aria-hidden="true"></div>
+
+    <StarBackground />
+
+    <div class="shell">
+      <a href="#main" class="skip-link">
+        跳到主要内容
+      </a>
+      <Nav />
+      <main
+        id="main"
+        tabindex="-1"
+        class="shell-main"
+        transition:name="main"
+        transition:animate="fade"
+      >
+        <slot />
+      </main>
+      <Footer />
+    </div>
+
+    <script>
+      let observer: IntersectionObserver | null = null;
+      let watched: Element[] = [];
+
+      const initReveal = () => {
+        const items = Array.from(document.querySelectorAll(".reveal:not([data-observed])"));
+        // 没有新元素就别动已有的观察器：首屏时 astro:page-load 也会触发一次
+        if (items.length === 0) return;
+        items.forEach((el) => el.setAttribute("data-observed", ""));
+
+        if (!("IntersectionObserver" in window)) {
+          items.forEach((el) => el.classList.add("is-revealed"));
+          return;
+        }
+
+        observer ??= new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.add("is-revealed");
+              observer?.unobserve(entry.target);
+            }
+          },
+          { threshold: 0.01, rootMargin: "0px 0px -5% 0px" },
+        );
+
+        watched.forEach((el) => observer?.unobserve(el));
+        watched = items;
+        items.forEach((el) => observer?.observe(el));
+      };
+
+      document.addEventListener("astro:page-load", initReveal);
+      initReveal();
+
+      // 客户端导航：新文档进入视图过渡快照前，先把显现元素显示出来，
+      // 否则过渡拍到的是一张空白的页面。
+      document.addEventListener("astro:before-swap", (event) => {
+        const swap = event as Event & { newDocument: Document };
+        swap.newDocument.documentElement.classList.add("is-swapping");
+      });
+
+      document.addEventListener("astro:page-load", () => {
+        window.setTimeout(() => {
+          document.documentElement.classList.remove("is-swapping");
+        }, 700);
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .tape-fixed {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 60;
+  }
+
+  .shell {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .shell-main {
+    flex: 1;
+    outline: none;
+  }
+</style>

@@ -1,0 +1,1556 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HorizonBadge from "../components/HorizonBadge.astro";
+import ParticleField from "../components/ParticleField.astro";
+import PageDots from "../components/PageDots.astro";
+import SignalBoard from "../components/SignalBoard.astro";
+import { site } from "../config/site";
+
+/** 工作方法：三条，做事的顺序 */
+const methods = [
+  "先把问题说清楚，再决定用什么技术",
+  "默认状态应该是关掉的，能开是加分项",
+  "写下来的东西，一年后还能看懂才算数",
+];
+
+/** 三条原则在星图上组成一个星座，节点与下方卡片一一对应 */
+const stars = [
+  { id: "01", label: "离线可用" },
+  { id: "02", label: "界面克制" },
+  { id: "03", label: "顺手到忘" },
+];
+
+/** 每条原则右侧的微型星图：与首屏的星座同一套语言，坐标手写 */
+const charts = [
+  {
+    nodes: [
+      [9, 33],
+      [25, 13],
+      [43, 26],
+      [56, 11],
+    ],
+    links: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+    ],
+  },
+  {
+    nodes: [
+      [8, 12],
+      [25, 30],
+      [42, 13],
+      [57, 28],
+    ],
+    links: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+    ],
+  },
+  {
+    nodes: [
+      [11, 34],
+      [27, 19],
+      [42, 32],
+      [55, 16],
+    ],
+    links: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+    ],
+  },
+];
+---
+
+<BaseLayout title="关于" description="关于我是谁、以及我怎么工作的。">
+  <!-- ============ 首屏：活的星图 ============ -->
+  <section class="about-hero">
+    <ParticleField stars={stars} />
+
+    <div class="container about-hero-inner">
+      <div class="about-bar meta reveal">
+        <span class="about-label">关于 / ABOUT</span>
+        <span class="about-index">02</span>
+      </div>
+
+      <h1 class="display-xl about-title reveal" data-particle-title>
+        <span class="line-mask">
+          <span class="line-inner">我是子殊，</span>
+        </span>
+        <span class="line-mask">
+          <span class="line-inner text-outline">先做能用的。</span>
+        </span>
+      </h1>
+
+      <div class="about-hero-grid">
+        <div class="about-id plate plate-corners reveal">
+          <span class="id-punches" aria-hidden="true"></span>
+          <span class="id-seal meta" aria-hidden="true">
+            已归档
+          </span>
+          <div class="about-badge">
+            <HorizonBadge size={92} uid="about" title="子殊 / ZISHU" />
+          </div>
+          <span class="id-watermark" aria-hidden="true">
+            ZISHU
+          </span>
+          <div class="about-id-text">
+            <p class="about-eyebrow meta">
+              <span class="about-dot"></span>
+              {site.name} / {site.latin}
+            </p>
+            <p class="about-role">{site.role}</p>
+            <p class="about-tagline">{site.tagline}</p>
+            <p class="about-copy">
+              我是{site.name}，独立开发。现在做本地优先的桌面工具：浏览器、终端、编辑器库。
+              三件事共用同一套前提——数据留在本机，界面不跟你抢注意力。
+            </p>
+            <div class="id-sign" aria-hidden="true">
+              <svg class="id-sign-mark" viewBox="0 0 120 30">
+                <path
+                  pathLength="1"
+                  d="M3 23C11 3 17 29 25 14C30 5 34 7 37 17C40 26 46 25 50 11C54 0 60 3 62 17C64 28 70 27 75 13C80 1 86 5 88 18C90 28 98 26 105 12C110 3 116 5 118 13"
+                ></path>
+              </svg>
+              <span class="id-sign-note meta">{site.name} · 2026 · SHANGHAI</span>
+            </div>
+          </div>
+          <div class="id-strip">
+            <span class="id-strip-bar" aria-hidden="true"></span>
+            <span class="meta id-strip-no">NO. {site.archiveNo}</span>
+            <span class="id-strip-mail">{site.email}</span>
+          </div>
+        </div>
+
+        <div class="about-readout reveal">
+          <svg
+            class="readout-wave"
+            viewBox="0 0 300 34"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              class="readout-wave-line"
+              d="M0 20 L14 20 L19 12 L24 28 L29 20 L52 20 L57 15 L62 25 L67 20 L96 20 L101 17 L106 23 L111 20 L146 20 L151 10 L156 30 L161 20 L192 20 L197 14 L202 26 L207 20 L240 20 L245 18 L250 22 L255 20 L300 20"
+            ></path>
+          </svg>
+
+          <div class="readout-head">
+            <span class="meta about-k">档案 / RECORD</span>
+            <span class="readout-scale" aria-hidden="true"></span>
+          </div>
+          <div class="about-datums">
+            <div class="datum">
+              <span class="datum-label">所在</span>
+              <span class="datum-value">{site.location}</span>
+            </div>
+            <div class="datum">
+              <span class="datum-label">坐标</span>
+              <span class="datum-value about-mono">{site.place}</span>
+            </div>
+            <div class="datum">
+              <span class="datum-label">邮箱</span>
+              <span class="datum-value about-mono">{site.email}</span>
+            </div>
+            <div class="datum">
+              <span class="datum-label">此刻</span>
+              <span class="datum-value datum-live">
+                <span class="about-led" aria-hidden="true"></span>
+                {site.status}
+              </span>
+            </div>
+          </div>
+
+          <div class="readout-head">
+            <span class="meta about-k">工具 / STACK</span>
+            <span class="readout-scale" aria-hidden="true"></span>
+          </div>
+          <div class="tag-row">
+            {site.stack.map((item, i) => (
+              <span class="tag" style={`--i:${i}`}>
+                {item}
+              </span>
+            ))}
+          </div>
+
+          <span class="readout-rail" aria-hidden="true">
+            <i></i>
+          </span>
+        </div>
+      </div>
+
+      <div class="about-scale" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- ============ 01 在意的事 ============ -->
+  <section class="section container" data-sec="1">
+    <div class="grid-12 sec-grid">
+      <div class="sec-side">
+        <span class="ghost-index" aria-hidden="true">
+          01
+        </span>
+        <div class="sec-side-in">
+          <span class="sec-index meta">01</span>
+          <h2 class="display-md sec-title">在意的事</h2>
+          <p class="sec-desc">
+            这些工具基本都是自己用的，所以标准很直接：离线能不能用、界面会不会抢注意力、
+            每天愿不愿意再打开一次。这三条做不到，剩下的功能再多也不算做完。
+          </p>
+          <p class="about-hint meta">把指针放到一条原则上，或直接碰天上那颗星 —— 它会亮起来</p>
+          <PageDots active={0} />
+        </div>
+      </div>
+
+      <div class="sec-body reveal">
+        <ul class="principles">
+          {site.interests.map((item, i) => (
+            <li class="principle" data-star={String(i)} tabindex="0">
+              <span class="principle-no">{stars[i].id}</span>
+              <div class="principle-in">
+                <span class="principle-text">{item}</span>
+                <span class="meta principle-key">
+                  NODE {stars[i].id} · {stars[i].label}
+                </span>
+              </div>
+              <svg class="principle-chart" viewBox="0 0 64 44" aria-hidden="true">
+                {charts[i].links.map(([a, b]) => (
+                  <line
+                    x1={charts[i].nodes[a][0]}
+                    y1={charts[i].nodes[a][1]}
+                    x2={charts[i].nodes[b][0]}
+                    y2={charts[i].nodes[b][1]}
+                  />
+                ))}
+                {charts[i].nodes.map(([x, y], n) => (
+                  <circle cx={x} cy={y} r="1.7" style={`--n:${n}`} />
+                ))}
+              </svg>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 我怎么工作 ============ -->
+  <section class="section container" data-sec="2">
+    <div class="grid-12 sec-grid">
+      <div class="sec-side">
+        <span class="ghost-index" aria-hidden="true">
+          02
+        </span>
+        <div class="sec-side-in">
+          <span class="sec-index meta">02</span>
+          <h2 class="display-md sec-title">怎么工作</h2>
+          <p class="sec-desc">
+            先把能用的版本做出来，再回头补细节。终端的块渲染与回滚、编辑器的嵌入方式，
+            都是这样一步步逼出来的，不是先设计好再实现的。
+          </p>
+          <PageDots active={1} />
+        </div>
+      </div>
+
+      <div class="sec-body reveal">
+        <ol class="method">
+          {methods.map((item, i) => (
+            <li class="method-item" data-rail>
+              <span class="meta method-no">0{i + 1}</span>
+              <p class="method-text">{item}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div class="method-plate plate">
+          <span class="meta method-plate-k">取舍 / TRADE-OFF</span>
+          <p class="method-plate-text">
+            少一个开关，就少一次犹豫。所以默认状态一律是关的——
+            要用的功能留在伸手可及的地方，不要藏在设置里等人去找。
+          </p>
+          <div class="switch-row" aria-hidden="true">
+            <span class="switch-state meta">OFF</span>
+            <span class="switch-rail">
+              <i class="switch-knob"></i>
+            </span>
+            <span class="switch-hint meta">ON · 按需</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 履历 ============ -->
+  <section class="section container" data-sec="3">
+    <div class="grid-12 sec-grid">
+      <div class="sec-side">
+        <span class="ghost-index" aria-hidden="true">
+          03
+        </span>
+        <div class="sec-side-in">
+          <span class="sec-index meta">03</span>
+          <h2 class="display-md sec-title">履历</h2>
+          <p class="sec-desc">只留确认过的条目。没把握的那一栏，宁可空着。</p>
+          <PageDots active={2} />
+        </div>
+      </div>
+
+      <div class="sec-body reveal">
+        <div class="log">
+          {site.experience.map((item, i) => (
+            <div class="log-item" data-rail>
+              <span class="meta log-period">
+                {String(i + 1).padStart(2, "0")} · {item.period}
+              </span>
+              <p class="log-role">{item.role}</p>
+              <p class="log-desc">{item.desc}</p>
+              <span class="log-stamp meta" aria-hidden="true">
+                VERIFIED
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 联络 ============ -->
+  <section class="section container" data-sec="4">
+    <div class="grid-12 sec-grid">
+      <div class="sec-side">
+        <span class="ghost-index" aria-hidden="true">
+          04
+        </span>
+        <div class="sec-side-in">
+          <span class="sec-index meta">04</span>
+          <h2 class="display-md sec-title">
+            有想法，
+            <br />
+            <span class="text-outline">就写信。</span>
+          </h2>
+          <PageDots active={3} />
+        </div>
+      </div>
+
+      <div class="sec-body reveal">
+        <SignalBoard email={site.email} />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const initAbout = () => {
+    // 客户端切页会重复初始化：先撤掉上一批监听，避免叠加
+    const win = window as Window & { __aboutCtl?: AbortController };
+    win.__aboutCtl?.abort();
+    const ctl = new AbortController();
+    win.__aboutCtl = ctl;
+    const { signal } = ctl;
+
+    // 原则卡片 ↔ 天上的主星
+    const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-star]"));
+    cards.forEach((card) => {
+      const idx = card.getAttribute("data-star") ?? "-1";
+      const on = () => document.dispatchEvent(new CustomEvent("starmap:active", { detail: idx }));
+      const off = () => document.dispatchEvent(new CustomEvent("starmap:active", { detail: "-1" }));
+      card.addEventListener("pointerenter", on, { signal });
+      card.addEventListener("pointerleave", off, { signal });
+      card.addEventListener("focus", on, { signal });
+      card.addEventListener("blur", off, { signal });
+    });
+
+    // 天上的星被点亮时，下方对应的卡片同步亮起
+    document.addEventListener(
+      "starmap:active",
+      (event) => {
+        const index = Number((event as CustomEvent<string>).detail ?? -1);
+        document.querySelectorAll<HTMLElement>("[data-star]").forEach((card, i) => {
+          card.classList.toggle("is-on", i === index);
+        });
+      },
+      { signal },
+    );
+
+    // 导轨与履历节点：进入视口时点亮
+    const rails = Array.from(document.querySelectorAll<HTMLElement>("[data-rail]"));
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add("is-lit");
+            io.unobserve(entry.target);
+          }
+        },
+        { threshold: 0.35 },
+      );
+      rails.forEach((el) => io.observe(el));
+    } else {
+      rails.forEach((el) => el.classList.add("is-lit"));
+    }
+  };
+
+  document.addEventListener("astro:page-load", initAbout);
+  initAbout();
+</script>
+
+<style>
+  /* ============ 首屏：星图 ============ */
+  .about-hero {
+    position: relative;
+    overflow: hidden;
+    padding-top: clamp(3.5rem, 9vw, 7rem);
+    padding-bottom: clamp(3rem, 7vw, 5.5rem);
+  }
+
+  .about-hero-inner {
+    position: relative;
+    z-index: 2;
+  }
+
+  .about-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    color: var(--haze);
+  }
+
+  .about-label {
+    letter-spacing: 0.22em;
+  }
+
+  .about-index {
+    color: var(--ember);
+    letter-spacing: 0.2em;
+  }
+
+  .about-title {
+    margin-top: clamp(1.5rem, 4vw, 2.75rem);
+    text-shadow: 0 2px 30px rgb(4 8 16 / 0.9);
+  }
+
+  /* 粒子接管标题：文字本体让位给粒子画出来的字 */
+  .about-title.is-particled {
+    opacity: 0;
+  }
+
+  .about-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+    margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .about-id {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(1rem, 2vw, 1.75rem);
+    align-items: start;
+    padding: clamp(1.25rem, 2.4vw, 2rem);
+    background-color: rgb(7 12 21 / 0.72);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  /* 装订孔：档案卡的左缘打一列洞 */
+  .id-punches {
+    position: absolute;
+    left: 0.55rem;
+    top: 1.1rem;
+    bottom: 4.4rem;
+    width: 11px;
+    background-image: radial-gradient(
+      circle at 50% 50%,
+      rgb(4 8 16 / 0.92) 3.4px,
+      rgb(4 8 16 / 0.28) 4.2px,
+      transparent 4.6px
+    );
+    background-size: 11px 26px;
+    background-repeat: repeat-y;
+    pointer-events: none;
+  }
+
+  /* 归档印章 */
+  .id-seal {
+    position: absolute;
+    top: clamp(1.1rem, 2vw, 1.6rem);
+    right: clamp(1.1rem, 2vw, 1.6rem);
+    padding: 0.2rem 0.5rem;
+    border: 1px solid rgb(217 119 69 / 0.55);
+    border-radius: 2px;
+    color: rgb(217 119 69 / 0.75);
+    font-size: 0.5625rem;
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    transform: rotate(-7deg);
+    pointer-events: none;
+  }
+
+  /* 底部磁条 */
+  .id-strip {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 0.4rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .id-strip-bar {
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 1.2rem;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgb(238 242 248 / 0.42) 0 1px,
+      transparent 1px 3px
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      black 0 22%,
+      transparent 22% 78%,
+      black 78% 100%
+    );
+    mask-image: linear-gradient(to bottom, black 0 22%, transparent 22% 78%, black 78% 100%);
+  }
+
+  .id-strip-no {
+    color: var(--gold);
+    white-space: nowrap;
+  }
+
+  .id-strip-mail {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    color: var(--haze);
+  }
+
+  .about-badge {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: clamp(4.25rem, 6.5vw, 5.5rem);
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background-image: radial-gradient(circle at 50% 28%, rgb(107 131 169 / 0.24), transparent 68%);
+  }
+
+  /* 表盘刻度：每 6° 一小格，藏在圆形遮罩里 */
+  .about-badge::after {
+    content: "";
+    position: absolute;
+    inset: -0.55rem;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      from -90deg,
+      rgb(220 192 138 / 0.5) 0deg 0.4deg,
+      transparent 0.4deg 6deg
+    );
+    -webkit-mask-image: radial-gradient(circle, transparent 0 78%, black 79% 100%);
+    mask-image: radial-gradient(circle, transparent 0 78%, black 79% 100%);
+    pointer-events: none;
+  }
+
+  .about-badge :global(svg) {
+    display: block;
+    width: 82%;
+    height: 82%;
+  }
+
+  .about-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--haze);
+  }
+
+  .about-dot {
+    width: 5px;
+    height: 5px;
+    background-color: var(--ember);
+  }
+
+  .about-role {
+    margin-top: 0.9rem;
+    font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--star);
+  }
+
+  .about-tagline {
+    margin-top: 0.7rem;
+    font-size: clamp(1rem, 1.2vw, 1.125rem);
+    line-height: 1.8;
+    color: var(--mist);
+  }
+
+  .about-copy {
+    margin-top: 1.25rem;
+    max-width: 42ch;
+    font-size: 0.875rem;
+    line-height: 1.95;
+    color: var(--haze);
+  }
+
+  .about-readout {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    min-width: 0;
+    padding: clamp(1rem, 1.8vw, 1.35rem);
+    padding-right: clamp(1.9rem, 3vw, 2.6rem);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background-color: rgb(7 12 21 / 0.6);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .about-k {
+    color: var(--haze);
+  }
+
+  /* 顶部示波器波形 */
+  .readout-wave {
+    display: block;
+    width: 100%;
+    height: 34px;
+    margin-bottom: 0.9rem;
+    overflow: visible;
+  }
+
+  .readout-wave-line {
+    fill: none;
+    stroke: rgb(157 178 208 / 0.4);
+    stroke-width: 1;
+    stroke-dasharray: 5 9;
+    vector-effect: non-scaling-stroke;
+    animation: readout-flow 7s linear infinite;
+    transition:
+      stroke 0.4s var(--ease-harmony),
+      stroke-width 0.4s var(--ease-harmony);
+  }
+
+  /* 悬停：仪表被点亮，波形提速并烧成橙色 */
+  .about-readout:hover .readout-wave-line {
+    stroke: rgb(217 119 69 / 0.62);
+    stroke-width: 1.5;
+    animation-duration: 2.4s;
+  }
+
+  @keyframes readout-flow {
+    to {
+      stroke-dashoffset: -56;
+    }
+  }
+
+  /* 面板表头：右侧一排细刻度 */
+  .readout-head {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .readout-scale {
+    flex: 1 1 auto;
+    height: 6px;
+    background-image: repeating-linear-gradient(
+      to right,
+      rgb(157 178 208 / 0.26) 0 1px,
+      transparent 1px 9px
+    );
+    -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  }
+
+  /* 此刻：一颗呼吸的指示灯 */
+  .about-led {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 0.55rem;
+    border-radius: 50%;
+    background-color: var(--ember);
+    box-shadow: 0 0 8px rgb(217 119 69 / 0.7);
+    animation: led-breathe 2.6s var(--ease-measure) infinite;
+    vertical-align: middle;
+  }
+
+  @keyframes led-breathe {
+    0%,
+    100% {
+      opacity: 0.35;
+      box-shadow: 0 0 4px rgb(217 119 69 / 0.4);
+    }
+    50% {
+      opacity: 1;
+      box-shadow: 0 0 11px rgb(217 119 69 / 0.85);
+    }
+  }
+
+  .about-datums .datum:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .about-mono {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  /* 底部刻度尺 */
+  .about-scale {
+    height: 14px;
+    margin-top: clamp(2rem, 4vw, 3rem);
+    background-image: repeating-linear-gradient(
+      to right,
+      rgb(157 178 208 / 0.24) 0 1px,
+      transparent 1px 15px
+    );
+    mask-image: linear-gradient(to right, black 0%, rgb(0 0 0 / 0.3) 64%, transparent 100%);
+  }
+
+  /* ============ 区块版式 ============ */
+  .section {
+    padding-block: clamp(3rem, 7vw, 6rem);
+    position: relative;
+  }
+
+  .sec-grid {
+    position: relative;
+    align-items: start;
+  }
+
+  .sec-side {
+    grid-column: 1 / span 4;
+    position: relative;
+  }
+
+  .sec-side-in {
+    position: relative;
+    z-index: 1;
+  }
+
+  .sec-index {
+    color: var(--ember);
+  }
+
+  .sec-title {
+    margin-top: 0.75rem;
+    color: var(--star);
+  }
+
+  .sec-desc {
+    margin-top: 1rem;
+    max-width: 32ch;
+    color: var(--haze);
+    font-size: 0.875rem;
+    line-height: 1.9;
+  }
+
+  .sec-body {
+    grid-column: 6 / span 7;
+    min-width: 0;
+  }
+
+  .about-hint {
+    margin-top: 1.25rem;
+    max-width: 28ch;
+    color: var(--azure-soft);
+    font-size: 0.625rem;
+    line-height: 1.9;
+    letter-spacing: 0.16em;
+  }
+
+  /* ============ 01 在意的事 ============ */
+  .principles {
+    display: grid;
+  }
+
+  .principle {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+    gap: clamp(0.75rem, 2vw, 1.75rem);
+    align-items: center;
+    padding-block: clamp(1.15rem, 2.6vw, 1.85rem);
+    border-top: 1px solid var(--line);
+    outline: none;
+    cursor: default;
+    transition: background-color 0.35s var(--ease-harmony);
+  }
+
+  .principle:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .principle:hover,
+  .principle:focus-visible {
+    background-color: rgb(217 119 69 / 0.05);
+  }
+
+  .principle-no {
+    font-family: var(--font-mono);
+    font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(220 192 138 / 0.55);
+    transition: -webkit-text-stroke-color 0.4s var(--ease-harmony);
+  }
+
+  .principle:hover .principle-no,
+  .principle:focus-visible .principle-no {
+    -webkit-text-stroke-color: rgb(217 119 69 / 0.95);
+  }
+
+  .principle-in {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .principle-text {
+    font-size: clamp(1.125rem, 1.9vw, 1.5rem);
+    line-height: 1.6;
+    color: var(--star);
+  }
+
+  .principle-key {
+    color: var(--haze);
+    font-size: 0.625rem;
+  }
+
+  /* 卡片右侧的微型星图：与首屏的星座同一套语言 */
+  .principle-chart {
+    width: clamp(3.25rem, 5vw, 4rem);
+    height: auto;
+    overflow: visible;
+  }
+
+  .principle-chart line {
+    stroke: rgb(157 178 208 / 0.34);
+    stroke-width: 1.1;
+    stroke-dasharray: 2.5 3.5;
+    transition: stroke 0.35s var(--ease-harmony);
+  }
+
+  .principle-chart circle {
+    fill: rgb(157 178 208 / 0.6);
+    transition:
+      fill 0.35s var(--ease-harmony),
+      r 0.35s var(--ease-harmony);
+  }
+
+  .principle:hover .principle-chart line,
+  .principle:focus-visible .principle-chart line,
+  .principle.is-on .principle-chart line {
+    stroke: rgb(217 119 69 / 0.8);
+    animation: chart-flow 1.6s linear infinite;
+  }
+
+  .principle:hover .principle-chart circle,
+  .principle:focus-visible .principle-chart circle,
+  .principle.is-on .principle-chart circle {
+    fill: var(--ember);
+    r: 2.4;
+  }
+
+  @keyframes chart-flow {
+    to {
+      stroke-dashoffset: -10;
+    }
+  }
+
+  /* ============ 02 我怎么工作 ============ */
+  .method {
+    position: relative;
+    display: grid;
+    gap: 0.35rem;
+    padding-left: 1.6rem;
+    list-style: none;
+  }
+
+  .method::before {
+    content: "";
+    position: absolute;
+    top: 0.7rem;
+    bottom: 1.9rem;
+    left: 3px;
+    width: 1px;
+    background-image: linear-gradient(
+      to bottom,
+      rgb(220 192 138 / 0.55),
+      var(--line) 72%,
+      transparent
+    );
+  }
+
+  .method-item {
+    position: relative;
+    padding-block: 0.8rem;
+  }
+
+  .method-item::before {
+    content: "";
+    position: absolute;
+    top: 1.15rem;
+    left: -1.6rem;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--void);
+    border: 1px solid rgb(220 192 138 / 0.7);
+    opacity: 0.4;
+    transform: scale(0.75);
+    transition:
+      opacity 0.5s var(--ease-harmony),
+      transform 0.5s var(--ease-emphasized),
+      background-color 0.5s var(--ease-harmony),
+      box-shadow 0.5s var(--ease-harmony);
+  }
+
+  .method-item.is-lit::before {
+    opacity: 1;
+    transform: scale(1);
+    background-color: var(--ember);
+    border-color: var(--ember);
+    box-shadow: 0 0 0 4px rgb(217 119 69 / 0.14);
+  }
+
+  .method-no {
+    color: var(--ember);
+  }
+
+  .method-text {
+    margin-top: 0.45rem;
+    font-size: 0.9375rem;
+    line-height: 1.85;
+    color: var(--mist);
+  }
+
+  .method-plate {
+    margin-top: 1.75rem;
+    padding: 1.15rem 1.35rem;
+  }
+
+  .method-plate-k {
+    color: var(--haze);
+  }
+
+  .method-plate-text {
+    margin-top: 0.7rem;
+    max-width: 48ch;
+    font-size: 0.8125rem;
+    line-height: 1.9;
+    color: var(--haze);
+  }
+
+  /* 默认状态：一道关着的开关轨，悬停时轻轻往 ON 挪一点 */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .switch-state {
+    color: var(--ember);
+    white-space: nowrap;
+  }
+
+  .switch-rail {
+    position: relative;
+    flex: 1 1 auto;
+    height: 2px;
+    background-image: repeating-linear-gradient(
+      to right,
+      rgb(157 178 208 / 0.32) 0 1px,
+      transparent 1px 9px
+    );
+  }
+
+  .switch-knob {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background-color: var(--void);
+    border: 1px solid var(--ember);
+    box-shadow: 0 0 10px rgb(217 119 69 / 0.45);
+    transition: transform 0.55s var(--ease-emphasized);
+  }
+
+  .method-plate:hover .switch-knob {
+    transform: translateX(7px);
+  }
+
+  .switch-hint {
+    color: var(--haze);
+    white-space: nowrap;
+  }
+
+  /* ============ 03 履历 ============ */
+  .log {
+    position: relative;
+    display: grid;
+    gap: 1.75rem;
+    padding-left: 1.6rem;
+  }
+
+  .log::before {
+    content: "";
+    position: absolute;
+    top: 0.55rem;
+    bottom: 1.4rem;
+    left: 3px;
+    width: 1px;
+    background-image: linear-gradient(to bottom, var(--line), transparent);
+  }
+
+  /* 标尺刻度：竖线右侧每隔一段挑出一小格 */
+  .log::after {
+    content: "";
+    position: absolute;
+    top: 0.55rem;
+    bottom: 1.4rem;
+    left: 4px;
+    width: 7px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgb(157 178 208 / 0.34) 0 1px,
+      transparent 1px 13px
+    );
+    pointer-events: none;
+  }
+
+  .log-item {
+    position: relative;
+    padding-right: 5.25rem;
+  }
+
+  .log-item::before {
+    content: "";
+    position: absolute;
+    top: 0.42rem;
+    left: -1.6rem;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--ember);
+    opacity: 0.35;
+    transform: scale(0.75);
+    transition:
+      opacity 0.5s var(--ease-harmony),
+      transform 0.5s var(--ease-emphasized),
+      box-shadow 0.5s var(--ease-harmony);
+  }
+
+  .log-item.is-lit::before {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 4px rgb(217 119 69 / 0.14);
+    animation: log-pulse 2.6s var(--ease-measure) infinite;
+  }
+
+  @keyframes log-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 3px rgb(217 119 69 / 0.18);
+    }
+    50% {
+      box-shadow: 0 0 0 7px rgb(217 119 69 / 0.05);
+    }
+  }
+
+  .log-period {
+    color: var(--ember);
+  }
+
+  .log-role {
+    margin-top: 0.45rem;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: var(--star);
+  }
+
+  .log-desc {
+    margin-top: 0.5rem;
+    max-width: 46ch;
+    font-size: 0.875rem;
+    line-height: 1.9;
+    color: var(--haze);
+  }
+
+  /* =========================================================
+     档案卷宗 · 动效系统
+     每张卡片有自己的启动动作：落章、扫描、手写、错峰揭示
+     ========================================================= */
+
+  /* ---- 证件卡：压在最底下的描边大字水印 ---- */
+  .id-watermark {
+    position: absolute;
+    right: -0.35rem;
+    bottom: 3.3rem;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 700;
+    line-height: 0.82;
+    letter-spacing: -0.02em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(220 192 138 / 0.08);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .about-id-text,
+  .id-strip {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ---- 手写签名 ---- */
+  .id-sign {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 0.8rem;
+    margin-top: 1.4rem;
+  }
+
+  .id-sign-mark {
+    width: clamp(5rem, 13vw, 7.5rem);
+    height: auto;
+    overflow: visible;
+  }
+
+  .id-sign-mark path {
+    fill: none;
+    stroke: rgb(220 192 138 / 0.62);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .id-sign-note {
+    color: var(--haze);
+    font-size: 0.5625rem;
+    letter-spacing: 0.2em;
+    white-space: nowrap;
+  }
+
+  /* ---- 磁条：悬停时读取头扫过一次 ---- */
+  .id-strip {
+    overflow: hidden;
+  }
+
+  .id-strip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 40%,
+      rgb(220 192 138 / 0.16) 50%,
+      transparent 60%
+    );
+    transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .about-id:hover .id-strip::after {
+    opacity: 1;
+    animation: strip-read 1.05s var(--ease-measure);
+  }
+
+  @keyframes strip-read {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  /* ---- 读数面板：右侧竖刻度轨 + 橙色扫描头 ---- */
+  .readout-rail {
+    position: absolute;
+    top: 1.15rem;
+    right: 0.7rem;
+    bottom: 1.15rem;
+    width: 13px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgb(157 178 208 / 0.3) 0 1px,
+      transparent 1px 8px
+    );
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black 7%, black 93%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, black 7%, black 93%, transparent);
+    pointer-events: none;
+  }
+
+  .readout-rail i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background-color: var(--ember);
+    box-shadow: 0 0 9px rgb(217 119 69 / 0.75);
+    animation: rail-scan 4.2s var(--ease-measure) infinite;
+  }
+
+  @keyframes rail-scan {
+    0% {
+      top: 0;
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    86% {
+      opacity: 1;
+    }
+    100% {
+      top: 100%;
+      opacity: 0;
+    }
+  }
+
+  /* ---- 履历右上角的核验戳 ---- */
+  .log-stamp {
+    position: absolute;
+    top: -0.15rem;
+    right: 0;
+    padding: 0.16rem 0.44rem;
+    border: 1px solid rgb(217 119 69 / 0.5);
+    border-radius: 2px;
+    color: rgb(217 119 69 / 0.75);
+    font-size: 0.5rem;
+    letter-spacing: 0.24em;
+    text-indent: 0.24em;
+    white-space: nowrap;
+    transform: rotate(-3deg);
+    pointer-events: none;
+  }
+
+  /* ---- 原则行：悬停时一道光带扫过 ---- */
+  .principle::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 38%;
+    background: linear-gradient(
+      100deg,
+      transparent 0%,
+      rgb(217 119 69 / 0.06) 42%,
+      rgb(220 192 138 / 0.13) 50%,
+      rgb(217 119 69 / 0.06) 58%,
+      transparent 100%
+    );
+    transform: translateX(-120%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .principle:hover::after,
+  .principle:focus-visible::after {
+    opacity: 1;
+    animation: principle-scan 1.1s var(--ease-measure) forwards;
+  }
+
+  @keyframes principle-scan {
+    to {
+      transform: translateX(365%);
+    }
+  }
+
+  /* =========================================================
+     错峰揭示：只有脚本可用、且用户没有要求减弱动效时才生效
+     ========================================================= */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    /* 原则：逐条从右侧滑入 */
+    .sec-body .principle {
+      opacity: 0;
+      transform: translateX(14px);
+      transition:
+        background-color 0.35s var(--ease-harmony),
+        opacity 0.55s var(--ease-emphasized) var(--p, 0s),
+        transform 0.55s var(--ease-emphasized) var(--p, 0s);
+    }
+
+    .sec-body.is-revealed .principle {
+      opacity: 1;
+      transform: none;
+    }
+
+    .principle:nth-child(1) {
+      --p: 0.04s;
+    }
+
+    .principle:nth-child(2) {
+      --p: 0.13s;
+    }
+
+    .principle:nth-child(3) {
+      --p: 0.22s;
+    }
+
+    /* 星图节点：跟着这一条一起逐个点亮 */
+    .sec-body.is-revealed .principle-chart circle {
+      animation: node-pop 0.5s var(--ease-emphasized) backwards;
+      animation-delay: calc(var(--p, 0s) + 0.3s + var(--n, 0) * 0.09s);
+    }
+
+    /* 履历：逐条打印 */
+    .sec-body .log-item {
+      opacity: 0;
+      transform: translateY(12px);
+      transition:
+        opacity 0.6s var(--ease-emphasized) var(--p, 0s),
+        transform 0.6s var(--ease-emphasized) var(--p, 0s);
+    }
+
+    .sec-body.is-revealed .log-item {
+      opacity: 1;
+      transform: none;
+    }
+
+    .log-item:nth-child(1) {
+      --p: 0.05s;
+    }
+
+    .log-item:nth-child(2) {
+      --p: 0.18s;
+    }
+
+    /* 状态戳：盖上去 */
+    .log-item.is-lit .log-stamp {
+      animation: stamp-hit 0.5s var(--ease-emphasized) backwards;
+      animation-delay: calc(var(--p, 0s) + 0.34s);
+    }
+
+    /* 读数面板：读数逐条点亮，标签逐个上浮 */
+    .about-readout .datum {
+      opacity: 0;
+      transform: translateY(7px);
+      transition:
+        opacity 0.55s var(--ease-emphasized) var(--d, 0s),
+        transform 0.55s var(--ease-emphasized) var(--d, 0s);
+    }
+
+    .about-readout.is-revealed .datum {
+      opacity: 1;
+      transform: none;
+    }
+
+    .datum:nth-child(1) {
+      --d: 0.08s;
+    }
+
+    .datum:nth-child(2) {
+      --d: 0.16s;
+    }
+
+    .datum:nth-child(3) {
+      --d: 0.24s;
+    }
+
+    .datum:nth-child(4) {
+      --d: 0.32s;
+    }
+
+    .about-readout .tag {
+      opacity: 0;
+      transform: translateY(6px);
+      transition:
+        opacity 0.5s var(--ease-emphasized) calc(0.4s + var(--i, 0) * 0.07s),
+        transform 0.5s var(--ease-emphasized) calc(0.4s + var(--i, 0) * 0.07s);
+    }
+
+    .about-readout.is-revealed .tag {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* 印章落章 */
+    .about-id.is-revealed .id-seal {
+      animation: seal-stamp 0.75s var(--ease-emphasized) 0.25s backwards;
+    }
+
+    /* 签名手写：pathLength 归一化到 1，虚线偏移从满到空 */
+    .about-id.is-revealed .id-sign-mark path {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: sign-draw 2.4s var(--ease-measure) 0.55s forwards;
+    }
+
+    .about-id.is-revealed .id-sign-note {
+      animation: note-in 0.6s var(--ease-harmony) 2.5s backwards;
+    }
+
+    /* 开关拨一下又弹回去 */
+    .sec-body.is-revealed .switch-knob {
+      animation: switch-click 0.9s var(--ease-emphasized) 0.55s;
+    }
+  }
+
+  @keyframes node-pop {
+    0% {
+      fill: rgb(157 178 208 / 0.2);
+      r: 0;
+    }
+    62% {
+      fill: rgb(220 192 138 / 0.95);
+      r: 2.7;
+    }
+    100% {
+      fill: rgb(157 178 208 / 0.6);
+      r: 1.7;
+    }
+  }
+
+  @keyframes seal-stamp {
+    0% {
+      opacity: 0;
+      transform: rotate(-18deg) scale(1.75);
+    }
+    60% {
+      opacity: 1;
+      transform: rotate(-5deg) scale(0.96);
+    }
+    100% {
+      opacity: 1;
+      transform: rotate(-7deg) scale(1);
+    }
+  }
+
+  @keyframes sign-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes note-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes stamp-hit {
+    0% {
+      opacity: 0;
+      transform: rotate(-14deg) scale(1.45);
+    }
+    55% {
+      opacity: 1;
+      transform: rotate(-1deg) scale(0.94);
+    }
+    100% {
+      opacity: 1;
+      transform: rotate(-3deg) scale(1);
+    }
+  }
+
+  @keyframes switch-click {
+    0% {
+      box-shadow: 0 0 10px rgb(217 119 69 / 0.45);
+    }
+    38% {
+      box-shadow: 0 0 22px rgb(217 119 69 / 0.95);
+    }
+    100% {
+      box-shadow: 0 0 10px rgb(217 119 69 / 0.45);
+    }
+  }
+
+  /* 客户端导航切页时：新页面先整体亮出来，别在视图过渡里拍到空行 */
+  :global(html.is-swapping) .principle,
+  :global(html.is-swapping) .log-item,
+  :global(html.is-swapping) .datum,
+  :global(html.is-swapping) .tag {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* ============ 响应式 ============ */
+  @media (max-width: 1000px) {
+    .about-hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sec-side,
+    .sec-body {
+      grid-column: 1 / span 12;
+    }
+
+    .sec-desc {
+      max-width: 52ch;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .about-hint {
+      display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .about-id,
+    .about-readout {
+      background-color: rgb(7 12 21 / 0.88);
+    }
+
+    .about-id {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .principle {
+      grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    }
+
+    .principle-chart {
+      width: 2.75rem;
+    }
+
+    .log-item {
+      padding-right: 0;
+    }
+
+    .log-stamp {
+      position: static;
+      display: inline-block;
+      margin-top: 0.6rem;
+    }
+  }
+</style>

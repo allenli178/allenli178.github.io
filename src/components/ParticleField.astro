@@ -1,0 +1,953 @@
+---
+interface Props {
+  /** 星座节点：与页面上的原则卡片一一对应 */
+  stars: { id: string; label: string }[];
+}
+
+const { stars } = Astro.props;
+---
+
+<div class="field" data-field data-active="-1">
+  <canvas class="field-canvas" data-canvas aria-hidden="true"></canvas>
+
+  <svg class="field-lines" data-lines aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <path data-edge="0"></path>
+    <path data-edge="1"></path>
+    <path data-edge="2"></path>
+  </svg>
+
+  <div class="field-nodes">
+    {stars.map((star) => (
+      <span class="field-node" data-node={star.id}>
+        <span class="field-halo" data-halo></span>
+        <span class="field-dot" data-dot></span>
+        <span class="field-tag">
+          <span class="meta field-tag-id">{star.id}</span>
+          <span class="field-tag-label">{star.label}</span>
+        </span>
+      </span>
+    ))}
+  </div>
+</div>
+
+<script>
+  /* =========================================================
+     粒子宇宙（原生 WebGL，零依赖）
+     · 标题逐字采样成目标点，粒子按书写顺序依次落位
+     · 积分按真实时间分步推进，低帧率设备也能收敛到字形
+     · 指针产生引力 + 涡流，粒子被拖着走、绕着转
+     · 三条原则是三个星云核心，悬停时星云收紧、整团转橙
+     · 页面滚动时整片粒子按深度视差上移
+     ========================================================= */
+
+  type Kind = 0 | 1 | 2; // 0 尘埃 / 1 文字 / 2 星核
+
+  type P = {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    tx: number;
+    ty: number;
+    hx: number;
+    hy: number;
+    size: number;
+    kind: Kind;
+    seed: number;
+    wob: number;
+    star: number;
+    delay: number;
+    rad: number;
+    phase: number;
+    spin: number;
+  };
+
+  // __PREC__ 会在运行时替换成两段着色器一致的精度声明，否则 uTime 等共享
+  // uniform 精度不一致会让链接直接失败
+  const VERT = `
+    precision __PREC__ float;
+    attribute vec2 aPos;
+    attribute float aSize;
+    attribute float aKind;
+    attribute float aSeed;
+    attribute float aAct;
+    uniform vec2 uRes;
+    uniform float uDpr;
+    uniform float uTime;
+    varying float vKind;
+    varying float vSeed;
+    varying float vAct;
+    void main() {
+      vec2 p = aPos;
+      // 每颗粒子的微颤：尘埃飘、字稳、星核呼吸
+      float jit = aKind < 0.5 ? 3.0 : (aKind < 1.5 ? 0.5 : 1.6);
+      p += vec2(
+        sin(uTime * 1.7 + aSeed * 43.0),
+        cos(uTime * 1.31 + aSeed * 27.0)
+      ) * jit;
+      gl_Position = vec4((p / uRes) * 2.0 - 1.0, 0.0, 1.0);
+      gl_Position.y = -gl_Position.y;
+      gl_PointSize = aSize * uDpr;
+      vKind = aKind;
+      vSeed = aSeed;
+      vAct = aAct;
+    }
+  `;
+
+  const FRAG = `
+    precision __PREC__ float;
+    uniform float uTime;
+    varying float vKind;
+    varying float vSeed;
+    varying float vAct;
+    void main() {
+      vec2 uv = gl_PointCoord - 0.5;
+      float d = length(uv);
+      if (d > 0.5) discard;
+      float a = 1.0 - smoothstep(0.02, 0.5, d);
+
+      vec3 dust = vec3(0.72, 0.80, 0.95);
+      vec3 text = mix(vec3(0.90, 0.94, 1.0), vec3(1.0, 0.94, 0.86), vSeed);
+      vec3 star = vec3(1.0, 0.70, 0.45);
+      vec3 col = mix(dust, text, step(0.5, vKind));
+      col = mix(col, star, step(1.5, vKind));
+
+      // 星云被点亮时整团转橙
+      col = mix(col, vec3(1.0, 0.60, 0.28), clamp(vAct, 0.0, 1.0) * 0.92);
+
+      float tw = 0.68 + 0.32 * sin(uTime * (0.8 + vSeed * 2.4) + vSeed * 12.0);
+      float glow = vKind > 0.5 ? 1.0 : 0.72;
+      gl_FragColor = vec4(col, a * tw * glow);
+    }
+  `;
+
+  const compile = (gl: WebGLRenderingContext, type: number, src: string) => {
+    const sh = gl.createShader(type);
+    if (!sh) return null;
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.warn("shader:", gl.getShaderInfoLog(sh));
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  };
+
+  let teardown: (() => void) | null = null;
+
+  const initField = () => {
+    teardown?.();
+
+    const root = document.querySelector<HTMLElement>("[data-field]");
+    const canvas = root?.querySelector<HTMLCanvasElement>("[data-canvas]");
+    const titleEl = document.querySelector<HTMLElement>("[data-particle-title]");
+    if (!root || !canvas || !titleEl) return;
+
+    const gl = canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      premultipliedAlpha: true,
+    });
+    // 没有 WebGL 就退回纯 CSS 版本
+    if (!gl) {
+      root.classList.add("is-fallback");
+      return;
+    }
+
+    const fp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    const prec = fp && fp.precision > 0 ? "highp" : "mediump";
+    const vs = compile(gl, gl.VERTEX_SHADER, VERT.replace(/__PREC__/g, prec));
+    const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG.replace(/__PREC__/g, prec));
+    if (!vs || !fs) {
+      root.classList.add("is-fallback");
+      return;
+    }
+    const prog = gl.createProgram();
+    if (!prog) return;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.warn("program:", gl.getProgramInfoLog(prog));
+      root.classList.add("is-fallback");
+      return;
+    }
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    const aPos = gl.getAttribLocation(prog, "aPos");
+    const aSize = gl.getAttribLocation(prog, "aSize");
+    const aKind = gl.getAttribLocation(prog, "aKind");
+    const aSeed = gl.getAttribLocation(prog, "aSeed");
+    const aAct = gl.getAttribLocation(prog, "aAct");
+    const uRes = gl.getUniformLocation(prog, "uRes");
+    const uDpr = gl.getUniformLocation(prog, "uDpr");
+    const uTime = gl.getUniformLocation(prog, "uTime");
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // 加性混合 → 天然辉光
+    gl.clearColor(0, 0, 0, 0);
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+    const parts: P[] = [];
+    const dots = Array.from(root.querySelectorAll<HTMLElement>("[data-dot]"));
+    const nodeEls = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
+    const lineSvg = root.querySelector<SVGElement>("[data-lines]");
+    const edgePaths = Array.from(root.querySelectorAll<SVGPathElement>("[data-edge]"));
+    const act = Array.from({ length: Math.max(dots.length, 1) }, () => 0);
+
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let raf = 0;
+    let last = performance.now();
+    let t0 = performance.now();
+    let inView = true;
+    const mouse = { x: -9999, y: -9999, on: false };
+    let active = -1;
+    let frame = 0;
+
+    /** 量尺寸前先把显现动画的 transform 与过渡摘掉，否则量到的是动画中间态 */
+    const flatTitle = <T,>(fn: () => T): T => {
+      const targets = [
+        titleEl,
+        ...Array.from(titleEl.querySelectorAll<HTMLElement>(".line-inner")),
+      ];
+      const saved = targets.map((el) => ({
+        transform: el.style.transform,
+        transition: el.style.transition,
+      }));
+      targets.forEach((el) => {
+        el.style.transform = "none";
+        el.style.transition = "none";
+      });
+      try {
+        return fn();
+      } finally {
+        targets.forEach((el, i) => {
+          el.style.transform = saved[i].transform;
+          el.style.transition = saved[i].transition;
+        });
+      }
+    };
+
+    /** 取一条文字的基线位置：塞一个零尺寸 inline-block，它的底边就落在基线上 */
+    const measureBaseline = (line: HTMLElement) => {
+      const marker = document.createElement("span");
+      marker.setAttribute("aria-hidden", "true");
+      marker.style.cssText =
+        "display:inline-block;width:0;height:0;vertical-align:baseline;overflow:hidden;";
+      line.appendChild(marker);
+      const top = marker.getBoundingClientRect().top;
+      line.removeChild(marker);
+      return top;
+    };
+
+    /** 逐字取 DOM 里的真实位置：浏览器怎么排版，粒子就怎么落 */
+    const collectGlyphs = (line: HTMLElement) => {
+      const out: { ch: string; x: number; w: number }[] = [];
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node) {
+        const text = node.textContent ?? "";
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (ch === "\n" || ch === "\r") continue;
+          const range = document.createRange();
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const r = range.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) out.push({ ch, x: r.left, w: r.width });
+          range.detach?.();
+        }
+        node = walker.nextNode();
+      }
+      return out;
+    };
+
+    /**
+     * 从标题里采样像素，得到粒子的目标位置。
+     * 返回顺序 = 书写顺序（先第一行，从左到右），入场动画据此逐字点亮。
+     */
+    const sampleTitle = () => {
+      const rect = root.getBoundingClientRect();
+      return flatTitle(() => {
+        const cs = getComputedStyle(titleEl);
+        const family = cs.fontFamily || "sans-serif";
+        const weight = cs.fontWeight || "500";
+        const style = cs.fontStyle || "normal";
+
+        type Glyph = {
+          ch: string;
+          x: number;
+          w: number;
+          baseline: number;
+          size: number;
+          outline: number;
+        };
+
+        const lines = Array.from(titleEl.querySelectorAll<HTMLElement>(".line-inner"));
+        const glyphs: Glyph[] = [];
+
+        lines.forEach((line) => {
+          const lcs = getComputedStyle(line);
+          const size = parseFloat(lcs.fontSize) || parseFloat(cs.fontSize) || 64;
+          const outline =
+            lcs.webkitTextStrokeWidth && lcs.webkitTextStrokeWidth !== "0px"
+              ? parseFloat(lcs.webkitTextStrokeWidth)
+              : 0;
+          const baseline = measureBaseline(line);
+          collectGlyphs(line).forEach((g) => {
+            glyphs.push({ ...g, baseline, size, outline });
+          });
+        });
+        if (glyphs.length === 0) return [];
+
+        const minX = Math.min(...glyphs.map((g) => g.x));
+        const maxX = Math.max(...glyphs.map((g) => g.x + g.w));
+        const minY = Math.min(...glyphs.map((g) => g.baseline - g.size));
+        const maxY = Math.max(...glyphs.map((g) => g.baseline + g.size * 0.4));
+
+        const off = document.createElement("canvas");
+        off.width = Math.max(1, Math.ceil(maxX - minX));
+        off.height = Math.max(1, Math.ceil(maxY - minY));
+        const ctx = off.getContext("2d");
+        if (!ctx) return [];
+        ctx.textBaseline = "alphabetic";
+        ctx.textAlign = "left";
+
+        glyphs.forEach((g) => {
+          ctx.font = `${style} ${weight} ${g.size}px ${family}`;
+          const x = g.x - minX;
+          const y = g.baseline - minY;
+          if (g.outline > 0) {
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = Math.max(1.6, g.size * 0.022);
+            ctx.strokeText(g.ch, x, y);
+          } else {
+            ctx.fillStyle = "#fff";
+            ctx.fillText(g.ch, x, y);
+          }
+        });
+
+        const data = ctx.getImageData(0, 0, off.width, off.height).data;
+
+        // 逐字收集命中像素：先统计，再按比例分配名额
+        const perGlyph: number[][] = glyphs.map(() => []);
+        let total = 0;
+        glyphs.forEach((g, gi) => {
+          const px0 = Math.max(0, Math.floor(g.x - minX) - 1);
+          const px1 = Math.min(off.width - 1, Math.ceil(g.x - minX + g.w) + 1);
+          const py0 = Math.max(0, Math.floor(g.baseline - minY - g.size));
+          const py1 = Math.min(off.height - 1, Math.ceil(g.baseline - minY + g.size * 0.45));
+          const list = perGlyph[gi];
+          for (let y = py0; y <= py1; y++) {
+            for (let x = px0; x <= px1; x++) {
+              const a = (y * off.width + x) * 4 + 3;
+              if (data[a] > 90) list.push(x, y);
+            }
+          }
+          total += list.length / 2;
+        });
+        if (total === 0) return [];
+
+        const want = Math.min(Math.floor(total), 5200);
+        const picked: { x: number; y: number; gi: number }[] = [];
+        glyphs.forEach((g, gi) => {
+          const list = perGlyph[gi];
+          const n = list.length / 2;
+          if (n === 0) return;
+          // 描边字的墨迹本来就少，给它保底名额，否则窄屏上会散成一团雾
+          const quota = Math.max(110, Math.round(want * (n / total)));
+          for (let i = 0; i < quota; i++) {
+            // quota 大于墨迹像素数时会有重复采样，正好把描边笔画提亮
+            const idx = Math.floor((i / quota) * n) * 2;
+            picked.push({
+              x: minX - rect.left + list[idx],
+              y: minY - rect.top + list[idx + 1],
+              gi,
+            });
+          }
+        });
+        return picked;
+      });
+    };
+
+    /** 星座连线：把三条原则的节点连成一个三角形 */
+    const updateLines = () => {
+      if (!lineSvg) return;
+      const base = root.getBoundingClientRect();
+      const pts = dots.map((dot) => {
+        const d = dot.getBoundingClientRect();
+        return [d.left - base.left + d.width / 2, d.top - base.top + d.height / 2];
+      });
+      lineSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      edgePaths.forEach((path, i) => {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        if (!a || !b) return;
+        path.setAttribute(
+          "d",
+          `M ${a[0].toFixed(1)} ${a[1].toFixed(1)} L ${b[0].toFixed(1)} ${b[1].toFixed(1)}`,
+        );
+      });
+    };
+
+    const build = () => {
+      const rect = root.getBoundingClientRect();
+      W = Math.max(1, Math.round(rect.width));
+      H = Math.max(1, Math.round(rect.height));
+
+      // 版式变化时保留粒子当前位置：只换目标，不重新散开
+      const carried = parts.map((p) => ({ x: p.x, y: p.y }));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = `${W}px`;
+      canvas.style.height = `${H}px`;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+
+      parts.length = 0;
+
+      // 标题粒子：颗粒大小跟着字号走，窄屏才不会糊成一团
+      const pts = sampleTitle();
+      root.dataset.hits = String(pts.length);
+      const textSize = parseFloat(getComputedStyle(titleEl).fontSize) || 64;
+      const glyphCount = pts.length ? pts[pts.length - 1].gi + 1 : 1;
+      pts.forEach((p) => {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 70 + Math.pow(Math.random(), 0.7) * 260;
+        parts.push({
+          x: p.x + Math.cos(ang) * rad,
+          y: p.y + Math.sin(ang) * rad,
+          vx: 0,
+          vy: 0,
+          tx: p.x,
+          ty: p.y,
+          hx: p.x,
+          hy: p.y,
+          size: textSize * (0.021 + Math.random() * 0.024),
+          kind: 1,
+          seed: Math.random(),
+          wob: 2.5 + Math.random() * 2,
+          star: -1,
+          // 逐字落位：按书写顺序排延迟
+          delay: (p.gi / glyphCount) * 0.85 + Math.random() * 0.06,
+          rad: 0,
+          phase: 0,
+          spin: 0,
+        });
+      });
+
+      // 尘埃
+      const dustCount = W < 760 ? 320 : 620;
+      for (let i = 0; i < dustCount; i++) {
+        const x = Math.random() * W;
+        const y = Math.random() * H;
+        parts.push({
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          tx: x,
+          ty: y,
+          hx: x,
+          hy: y,
+          size: 0.7 + Math.random() * 1.4,
+          kind: 0,
+          seed: Math.random(),
+          wob: 4 + Math.random() * 8,
+          star: -1,
+          delay: Math.random() * 0.4,
+          rad: 0,
+          phase: 0,
+          spin: 0,
+        });
+      }
+
+      // 星云：每颗主星周围一圈公转的尘埃
+      const base = root.getBoundingClientRect();
+      dots.forEach((dot, index) => {
+        const d = dot.getBoundingClientRect();
+        const cx = d.left - base.left + d.width / 2;
+        const cy = d.top - base.top + d.height / 2;
+        for (let i = 0; i < 90; i++) {
+          parts.push({
+            x: cx + (Math.random() - 0.5) * 30,
+            y: cy + (Math.random() - 0.5) * 30,
+            vx: 0,
+            vy: 0,
+            tx: cx,
+            ty: cy,
+            hx: cx,
+            hy: cy,
+            size: 0.8 + Math.random() * 1.8,
+            kind: 0,
+            seed: Math.random(),
+            wob: 1.5 + Math.random() * 3,
+            star: index,
+            delay: Math.random() * 0.6,
+            rad: 7 + Math.pow(Math.random(), 0.6) * 46,
+            phase: Math.random() * Math.PI * 2,
+            spin: (0.18 + Math.random() * 0.5) * (Math.random() < 0.3 ? -1 : 1),
+          });
+        }
+        // 核心
+        for (let i = 0; i < 3; i++) {
+          parts.push({
+            x: cx + (Math.random() - 0.5) * 3,
+            y: cy + (Math.random() - 0.5) * 3,
+            vx: 0,
+            vy: 0,
+            tx: cx,
+            ty: cy,
+            hx: cx,
+            hy: cy,
+            size: 4 + Math.random() * 3,
+            kind: 2,
+            seed: Math.random(),
+            wob: 0.6,
+            star: index,
+            delay: Math.random() * 0.5,
+            rad: 0,
+            phase: 0,
+            spin: 0,
+          });
+        }
+      });
+
+      // 上传
+      const count = parts.length;
+      const data = new Float32Array(count * 6);
+      for (let i = 0; i < count; i++) {
+        const p = parts[i];
+        data[i * 6 + 0] = p.x;
+        data[i * 6 + 1] = p.y;
+        data[i * 6 + 2] = p.size;
+        data[i * 6 + 3] = p.kind;
+        data[i * 6 + 4] = p.seed;
+        data[i * 6 + 5] = 0;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 24, 0);
+      gl.enableVertexAttribArray(aSize);
+      gl.vertexAttribPointer(aSize, 1, gl.FLOAT, false, 24, 8);
+      gl.enableVertexAttribArray(aKind);
+      gl.vertexAttribPointer(aKind, 1, gl.FLOAT, false, 24, 12);
+      gl.enableVertexAttribArray(aSeed);
+      gl.vertexAttribPointer(aSeed, 1, gl.FLOAT, false, 24, 16);
+      gl.enableVertexAttribArray(aAct);
+      gl.vertexAttribPointer(aAct, 1, gl.FLOAT, false, 24, 20);
+
+      // 按顺序把旧位置还回去（粒子顺序是稳定的：文字 → 尘埃 → 星云）
+      const limit = Math.min(carried.length, parts.length);
+      for (let i = 0; i < limit; i++) {
+        parts[i].x = carried[i].x;
+        parts[i].y = carried[i].y;
+      }
+
+      updateLines();
+      root.dataset.parts = String(parts.length);
+      root.dataset.size = `${W}x${H}`;
+    };
+
+    /**
+     * 一个子步：dt 固定在 1/60 以内，弹簧积分不会炸。
+     * 阻尼分三档 —— 文字偏重（保证字形收得住）、尘埃中等、星云最轻（好公转）。
+     * 欠阻尼系统的收敛时间 ≈ 8 / c，所以文字取 c = 5，约 1.6 秒落位。
+     */
+    const stepPhysics = (sdt: number, t: number) => {
+      const dragText = Math.exp(-5.0 * sdt);
+      const dragDust = Math.exp(-2.6 * sdt);
+      const dragCloud = Math.exp(-1.2 * sdt);
+      const live = t > 2.8; // 兜底：超时后所有粒子立刻就位
+
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+
+        if (live || t >= p.delay) {
+          if (p.star >= 0) {
+            // 星云：绕核心公转，点亮时收紧
+            const ang = p.phase + t * p.spin;
+            const scale = 1 - 0.72 * act[p.star];
+            const r = p.rad * scale;
+            p.vx += (p.hx + Math.cos(ang) * r - p.x) * 12 * sdt;
+            p.vy += (p.hy + Math.sin(ang) * r - p.y) * 12 * sdt;
+          } else {
+            // 文字粒子拉向字形，尘埃回到自己的位置
+            const k = p.kind === 1 ? 58 : 5;
+            p.vx += (p.tx - p.x) * k * sdt;
+            p.vy += (p.ty - p.y) * k * sdt;
+          }
+        }
+
+        // 湍流
+        const s = p.seed * 30.0;
+        p.vx += Math.sin(t * 0.9 + s) * p.wob * sdt;
+        p.vy += Math.cos(t * 0.77 + s * 1.7) * p.wob * sdt;
+
+        // 指针引力 + 涡流
+        if (mouse.on) {
+          const dx = mouse.x - p.x;
+          const dy = mouse.y - p.y;
+          const d = Math.sqrt(dx * dx + dy * dy) + 0.001;
+          const infl = Math.exp(-d / 170);
+          const pull = p.kind === 1 ? 1500 : 900;
+          p.vx += (dx / d) * infl * pull * sdt;
+          p.vy += (dy / d) * infl * pull * sdt;
+          p.vx += (-dy / d) * infl * 420 * sdt;
+          p.vy += (dx / d) * infl * 420 * sdt;
+        }
+
+        const drag = p.kind === 1 ? dragText : p.star >= 0 ? dragCloud : dragDust;
+        p.vx *= drag;
+        p.vy *= drag;
+        p.x += p.vx * sdt;
+        p.y += p.vy * sdt;
+      }
+    };
+
+    const draw = (time: number) => {
+      // rAF 的时间戳是帧起始时刻，可能早于上一帧的 performance.now()，
+      // 不夹住负值会让阻尼变成放大器、粒子直接炸飞
+      const dt = Math.min(Math.max((time - last) / 1000, 0), 0.1);
+      last = time;
+      const t = Math.max((time - t0) / 1000, 0);
+      const scroll = window.scrollY || 0;
+
+      // 星云点亮程度：缓动到目标
+      for (let i = 0; i < act.length; i++) {
+        const target = active === i ? 1 : 0;
+        act[i] += (target - act[i]) * Math.min(1, dt * 7);
+      }
+
+      // 分步积分：把这一帧的时间拆成 ≤1/60 的子步，低帧率也能跟上真实时间
+      const steps = Math.min(6, Math.max(1, Math.ceil(dt / (1 / 60))));
+      const sdt = dt / steps;
+      for (let s = 0; s < steps; s++) stepPhysics(sdt, t);
+
+      const data = new Float32Array(parts.length * 6);
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        const lit = p.star >= 0 ? act[p.star] : 0;
+        const o = i * 6;
+        data[o] = p.x;
+        data[o + 1] = p.y - scroll * 0.06 * (0.4 + p.seed * 0.6);
+        data[o + 2] = p.size * (1 + lit * (p.kind === 2 ? 2.2 : 1.4));
+        data[o + 3] = p.kind;
+        data[o + 4] = p.seed;
+        data[o + 5] = lit;
+      }
+
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(prog);
+      gl.uniform2f(uRes, W, H);
+      gl.uniform1f(uDpr, dpr);
+      gl.uniform1f(uTime, t);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+      gl.drawArrays(gl.POINTS, 0, parts.length);
+
+      // 收敛度诊断：文字粒子到目标的平均距离（px）
+      frame++;
+      if (frame % 12 === 0) {
+        let sum = 0;
+        let n = 0;
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i];
+          if (p.kind !== 1) continue;
+          sum += Math.hypot(p.tx - p.x, p.ty - p.y);
+          n++;
+        }
+        root.dataset.converge = n ? (sum / n).toFixed(2) : "0";
+        root.dataset.fps = (1 / Math.max(dt, 0.0001)).toFixed(1);
+      }
+    };
+
+    const loop = (time: number) => {
+      if (inView && !document.hidden) draw(time);
+      raf = requestAnimationFrame(loop);
+    };
+
+    /** 星场是 pointer-events: none，事件不会落到它身上，所以挂 window 再判区域 */
+    const pointerIn = (event: PointerEvent) => {
+      const rect = root.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+      return { x, y, inside };
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      const { x, y, inside } = pointerIn(event);
+      if (!inside) {
+        mouse.on = false;
+        return;
+      }
+      mouse.x = x;
+      mouse.y = y;
+      // 只有真正能悬停的指针才产生引力与涡流
+      if (fine.matches) mouse.on = true;
+    };
+
+    /** 点亮第 index 颗主星（-1 = 全部熄灭） */
+    const setActive = (index: number) => {
+      active = index;
+      root.dataset.active = String(index);
+      nodeEls.forEach((el, i) => el.classList.toggle("is-on", i === index));
+      edgePaths.forEach((path, i) => {
+        const touch =
+          index >= 0 && (i === index || i === (index + edgePaths.length - 1) % edgePaths.length);
+        path.classList.toggle("is-on", touch);
+      });
+    };
+
+    const onActive = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      setActive(Number(detail ?? -1));
+    };
+
+    // 天上的主星本身也是开关：把指针放上去，那团星云就会收紧发亮
+    nodeEls.forEach((el, i) => {
+      el.addEventListener("pointerenter", () => {
+        setActive(i);
+        document.dispatchEvent(new CustomEvent("starmap:active", { detail: String(i) }));
+      });
+      el.addEventListener("pointerleave", () => {
+        setActive(-1);
+        document.dispatchEvent(new CustomEvent("starmap:active", { detail: "-1" }));
+      });
+    });
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("starmap:active", onActive);
+
+    const observer = new ResizeObserver(() => {
+      build();
+      updateLines();
+    });
+    observer.observe(root);
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            inView = entry.isIntersecting;
+          }
+        },
+        { threshold: 0.02 },
+      );
+      io.observe(root);
+    }
+
+    build();
+    titleEl.classList.add("is-particled");
+
+    if (reduced.matches) {
+      // 静态一帧：粒子已经在目标位置
+      for (const p of parts) {
+        p.x = p.tx;
+        p.y = p.ty;
+      }
+      draw(performance.now());
+    } else {
+      raf = requestAnimationFrame(loop);
+    }
+
+    teardown = () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("starmap:active", onActive);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
+    };
+  };
+
+  document.addEventListener("astro:page-load", initField);
+  initField();
+</script>
+
+<style>
+  .field {
+    --n1-x: 58%;
+    --n1-y: 21%;
+    --n2-x: 79%;
+    --n2-y: 33%;
+    --n3-x: 67%;
+    --n3-y: 39%;
+
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .field-canvas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* 星座连线 */
+  .field-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .field-lines path {
+    fill: none;
+    stroke: rgb(157 178 208 / 0.42);
+    stroke-width: 1;
+    stroke-dasharray: 2 7;
+    animation: field-flow 7s linear infinite;
+  }
+
+  .field-lines path.is-on {
+    stroke: rgb(217 119 69 / 0.8);
+    stroke-width: 1.2;
+    animation-duration: 1.8s;
+  }
+
+  @keyframes field-flow {
+    to {
+      stroke-dashoffset: -48;
+    }
+  }
+
+  /* 节点层要浮在正文之上，否则指针只会碰到上面那层透明容器 */
+  .field-nodes {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .field-node {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .field-node[data-node="01"] {
+    left: var(--n1-x);
+    top: var(--n1-y);
+  }
+
+  .field-node[data-node="02"] {
+    left: var(--n2-x);
+    top: var(--n2-y);
+  }
+
+  .field-node[data-node="03"] {
+    left: var(--n3-x);
+    top: var(--n3-y);
+  }
+
+  /* 星云光晕 */
+  .field-halo {
+    position: absolute;
+    left: 3.5px;
+    top: 50%;
+    width: 150px;
+    height: 150px;
+    margin: -75px 0 0 -75px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgb(217 119 69 / 0.34),
+      rgb(217 119 69 / 0.09) 42%,
+      transparent 68%
+    );
+    opacity: 0;
+    transform: scale(0.55);
+    transition:
+      opacity 0.45s var(--ease-harmony),
+      transform 0.65s var(--ease-emphasized);
+  }
+
+  .field-node.is-on .field-halo {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .field-dot {
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid rgb(220 192 138 / 0.7);
+    background-color: rgb(220 192 138 / 0.15);
+    transition:
+      background-color 0.3s var(--ease-harmony),
+      box-shadow 0.3s var(--ease-harmony),
+      transform 0.4s var(--ease-emphasized);
+  }
+
+  .field-node:hover .field-dot {
+    transform: scale(1.35);
+    background-color: rgb(220 192 138 / 0.55);
+  }
+
+  .field-node.is-on .field-dot {
+    background-color: rgb(217 119 69 / 0.9);
+    box-shadow: 0 0 14px rgb(217 119 69 / 0.6);
+  }
+
+  .field-tag {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    white-space: nowrap;
+  }
+
+  .field-tag-id {
+    color: var(--ember);
+  }
+
+  .field-tag-label {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--mist);
+    transition: color 0.3s var(--ease-harmony);
+  }
+
+  .field-node.is-on .field-tag-label {
+    color: var(--star);
+  }
+
+  @media (max-width: 900px) {
+    .field {
+      --n1-x: 60%;
+      --n1-y: 11%;
+      --n2-x: 82%;
+      --n2-y: 16%;
+      --n3-x: 68%;
+      --n3-y: 20%;
+    }
+
+    .field-tag-label {
+      font-size: 0.75rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .field-tag {
+      display: none;
+    }
+  }
+</style>

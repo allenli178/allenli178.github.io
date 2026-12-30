@@ -1,0 +1,256 @@
+---
+interface Props {
+  /** 项目类型：浏览器 / 终端 / 编辑器 */
+  kind: string;
+  /** 无障碍描述，留空则整块装饰性隐藏 */
+  title?: string;
+}
+const { kind, title } = Astro.props;
+
+const type = kind.includes("浏览")
+  ? "browser"
+  : kind.includes("终端")
+    ? "terminal"
+    : kind.includes("编辑")
+      ? "editor"
+      : "generic";
+---
+
+<figure class={"dsch dsch--" + type}>
+  <svg
+    viewBox="0 0 320 210"
+    fill="none"
+    role={title ? "img" : undefined}
+    aria-hidden={title ? undefined : "true"}
+  >
+    {title && <title>{title}</title>}
+
+    <!-- 机身 -->
+    <rect class="dsch-frame" x="8" y="8" width="304" height="194" rx="12" />
+    <line class="dsch-rule" x1="8" y1="40" x2="312" y2="40" />
+
+    <!-- 角部套准刻 -->
+    <path class="dsch-tick" d="M8 26v-8h8M312 26v-8h-8M8 184v8h8M312 184v8h-8" />
+
+    {type === "browser" && (
+      <>
+        <circle class="dsch-dot" cx="26" cy="24" r="3.4" />
+        <circle class="dsch-dot" cx="40" cy="24" r="3.4" />
+        <circle class="dsch-dot" cx="54" cy="24" r="3.4" />
+        {/* 标签页 */}
+        <path class="dsch-tab" d="M76 40V18h56l14 22" />
+        {/* 地址栏 */}
+        <rect class="dsch-box" x="76" y="54" width="168" height="17" rx="4" />
+        <circle class="dsch-dot dsch-dot--hot" cx="90" cy="62.5" r="2.6" />
+        <rect class="dsch-bar dsch-bar--dim" x="100" y="59" width="92" height="7" rx="3" />
+        {/* 页面内容 */}
+        <rect class="dsch-bar dsch-bar--hot" x="30" y="90" width="118" height="10" rx="2" />
+        <rect class="dsch-bar" x="30" y="112" width="232" height="6" rx="2" />
+        <rect class="dsch-bar" x="30" y="126" width="198" height="6" rx="2" />
+        <rect class="dsch-bar" x="30" y="140" width="246" height="6" rx="2" />
+        <rect class="dsch-bar" x="30" y="154" width="142" height="6" rx="2" />
+        <rect class="dsch-box" x="30" y="172" width="66" height="14" rx="3" />
+      </>
+    )}
+
+    {type === "terminal" && (
+      <>
+        <circle class="dsch-dot" cx="26" cy="24" r="3.4" />
+        <circle class="dsch-dot" cx="40" cy="24" r="3.4" />
+        <circle class="dsch-dot" cx="54" cy="24" r="3.4" />
+        <rect class="dsch-bar dsch-bar--dim" x="78" y="20" width="66" height="7" rx="3" />
+        {/* 命令行 */}
+        <path class="dsch-prompt" d="M32 66l10 8-10 8" />
+        <rect class="dsch-bar dsch-bar--hot" x="52" y="70" width="44" height="7" rx="2" />
+        <rect class="dsch-bar" x="104" y="70" width="96" height="7" rx="2" />
+        <rect class="dsch-bar" x="32" y="96" width="170" height="6" rx="2" />
+        <rect class="dsch-bar" x="32" y="110" width="212" height="6" rx="2" />
+        <path class="dsch-prompt" d="M32 134l10 8-10 8" />
+        <rect class="dsch-bar dsch-bar--hot" x="52" y="138" width="58" height="7" rx="2" />
+        <rect class="dsch-bar" x="118" y="138" width="84" height="7" rx="2" />
+        <rect class="dsch-bar" x="32" y="164" width="140" height="6" rx="2" />
+        {/* 光标 */}
+        <rect class="dsch-cursor" x="32" y="178" width="11" height="13" rx="1" />
+      </>
+    )}
+
+    {type === "editor" && (
+      <>
+        <circle class="dsch-dot" cx="26" cy="24" r="3.4" />
+        <circle class="dsch-dot" cx="40" cy="24" r="3.4" />
+        <circle class="dsch-dot" cx="54" cy="24" r="3.4" />
+        {/* 侧栏 */}
+        <line class="dsch-rule" x1="78" y1="40" x2="78" y2="202" />
+        <rect class="dsch-bar dsch-bar--hot" x="22" y="54" width="38" height="7" rx="2" />
+        <rect class="dsch-bar dsch-bar--dim" x="22" y="74" width="44" height="5" rx="2" />
+        <rect class="dsch-bar dsch-bar--dim" x="22" y="88" width="34" height="5" rx="2" />
+        <rect class="dsch-bar dsch-bar--dim" x="22" y="102" width="40" height="5" rx="2" />
+        {/* 行号 */}
+        <rect class="dsch-bar dsch-bar--num" x="88" y="54" width="10" height="5" rx="1" />
+        <rect class="dsch-bar dsch-bar--num" x="88" y="72" width="10" height="5" rx="1" />
+        <rect class="dsch-bar dsch-bar--num" x="88" y="90" width="10" height="5" rx="1" />
+        <rect class="dsch-bar dsch-bar--num" x="88" y="108" width="10" height="5" rx="1" />
+        <rect class="dsch-bar dsch-bar--num" x="88" y="126" width="10" height="5" rx="1" />
+        {/* 代码 */}
+        <rect class="dsch-bar dsch-bar--hot" x="108" y="53" width="72" height="7" rx="2" />
+        <rect class="dsch-bar" x="126" y="71" width="118" height="7" rx="2" />
+        <rect class="dsch-bar dsch-bar--dim" x="126" y="89" width="88" height="7" rx="2" />
+        <rect class="dsch-bar" x="108" y="107" width="54" height="7" rx="2" />
+        <rect class="dsch-bar dsch-bar--dim" x="126" y="125" width="100" height="7" rx="2" />
+        <rect class="dsch-bar" x="108" y="143" width="132" height="7" rx="2" />
+        <rect class="dsch-bar dsch-bar--dim" x="108" y="161" width="64" height="7" rx="2" />
+      </>
+    )}
+
+    {type === "generic" && (
+      <>
+        <circle class="dsch-dot" cx="26" cy="24" r="3.4" />
+        <circle class="dsch-dot" cx="40" cy="24" r="3.4" />
+        <circle class="dsch-dot" cx="54" cy="24" r="3.4" />
+        <rect class="dsch-bar dsch-bar--hot" x="30" y="62" width="120" height="10" rx="2" />
+        <rect class="dsch-bar" x="30" y="88" width="220" height="6" rx="2" />
+        <rect class="dsch-bar" x="30" y="102" width="188" height="6" rx="2" />
+        <rect class="dsch-bar" x="30" y="116" width="236" height="6" rx="2" />
+        <rect class="dsch-bar" x="30" y="130" width="150" height="6" rx="2" />
+        <rect class="dsch-box" x="30" y="154" width="78" height="16" rx="3" />
+      </>
+    )}
+
+    {/* 底部刻度尺 */}
+    <g class="dsch-scale">
+      <line x1="150" y1="196" x2="292" y2="196" />
+      <line x1="150" y1="192" x2="150" y2="196" />
+      <line x1="178" y1="193" x2="178" y2="196" />
+      <line x1="206" y1="193" x2="206" y2="196" />
+      <line x1="234" y1="193" x2="234" y2="196" />
+      <line x1="262" y1="193" x2="262" y2="196" />
+      <line x1="292" y1="192" x2="292" y2="196" />
+    </g>
+
+    {/* 扫描头 */}
+    <line class="dsch-scan" x1="8" y1="8" x2="312" y2="8" />
+  </svg>
+</figure>
+
+<style>
+  .dsch {
+    margin: 0;
+  }
+
+  .dsch :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .dsch-frame {
+    stroke: rgb(220 192 138 / 0.42);
+    stroke-width: 1.2;
+  }
+
+  .dsch-rule {
+    stroke: rgb(157 178 208 / 0.26);
+    stroke-width: 1;
+  }
+
+  .dsch-tick {
+    stroke: rgb(220 192 138 / 0.6);
+    stroke-width: 1.4;
+    stroke-linecap: square;
+  }
+
+  .dsch-dot {
+    fill: rgb(157 178 208 / 0.4);
+  }
+
+  .dsch-dot--hot {
+    fill: var(--ember);
+  }
+
+  .dsch-box {
+    stroke: rgb(157 178 208 / 0.34);
+    stroke-width: 1;
+  }
+
+  .dsch-tab {
+    stroke: rgb(157 178 208 / 0.4);
+    stroke-width: 1;
+  }
+
+  .dsch-bar {
+    fill: rgb(157 178 208 / 0.28);
+  }
+
+  .dsch-bar--hot {
+    fill: rgb(217 119 69 / 0.62);
+  }
+
+  .dsch-bar--dim {
+    fill: rgb(157 178 208 / 0.18);
+  }
+
+  .dsch-bar--num {
+    fill: rgb(157 178 208 / 0.22);
+  }
+
+  .dsch-prompt {
+    stroke: var(--ember);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .dsch-cursor {
+    fill: var(--ember);
+  }
+
+  .dsch-scale line {
+    stroke: rgb(157 178 208 / 0.32);
+    stroke-width: 1;
+  }
+
+  .dsch-scan {
+    stroke: var(--ember);
+    stroke-width: 1.2;
+    opacity: 0.5;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dsch-cursor {
+      animation: dsch-cursor 1.15s steps(2, jump-none) infinite;
+    }
+
+    .dsch-scan {
+      animation: dsch-scan 4.6s var(--ease-measure) infinite;
+    }
+  }
+
+  @keyframes dsch-cursor {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0.1;
+    }
+  }
+
+  @keyframes dsch-scan {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    12% {
+      opacity: 0.55;
+    }
+    86% {
+      opacity: 0.55;
+    }
+    100% {
+      transform: translateY(194px);
+      opacity: 0;
+    }
+  }
+</style>

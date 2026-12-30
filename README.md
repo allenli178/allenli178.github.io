@@ -1,46 +1,263 @@
-# Astro Starter Kit: Basics
+# 观测台档案 · Observatory Archive
+
+基于 [Astro](https://astro.build) 的静态个人站点。
+
+视觉方向：**观测台**。深空底色、等高线与星纹、悬浮的仪器条导航、
+地平线弧、大字号排版与描边标题，强调色只出现在编号、地平线与焦点上。
+设计语言移植自 Nuxt 版的 `~/codeRepo/astron`。
+
+## 快速开始
 
 ```sh
-bun create astro@latest -- --template basics
+bun install          # 安装依赖
+bun run dev          # 本地开发 http://localhost:4321
+bun run build        # 构建到 dist/
+bun run preview      # 预览构建产物
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+开发服务器也可以后台运行：
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+```sh
+bun run astro dev --background
+bun run astro dev status
+bun run astro dev logs
+bun run astro dev stop
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+## 三台机器
 
-## 🧞 Commands
+全站是同一座观测台，只是每个页面换成一台不同的机器：
 
-All commands are run from the root of the project, from a terminal:
+| 页面 | 机器           | 长什么样                                                                     |
+| ---- | -------------- | ---------------------------------------------------------------------------- |
+| 首页 | **主控台**     | 首屏地平线下方一条一直亮着的遥测条，往下一块值班面板挂着实时时钟与读数表     |
+| 文章 | **记录档案柜** | 页头是带拉环的抽屉标签，筛选是立起来的索引标签，每篇笔记是一条带齿孔的记录条 |
+| 项目 | **工具架**     | 机器一台台插在竖导轨上，左边一列机架耳，右侧挂一块设备线稿                   |
+| 关于 | **档案卷宗**   | 一份摊开的卷宗：证件、仪表板、星图、开关轨、时间标尺、通信板                 |
 
-| Command               | Action                                           |
-| :-------------------- | :----------------------------------------------- |
-| `bun install`         | Installs dependencies                            |
-| `bun dev`             | Starts local dev server at `localhost:4321`      |
-| `bun build`           | Build your production site to `./dist/`          |
-| `bun preview`         | Preview your build locally, before deploying     |
-| `bun astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `bun astro -- --help` | Get help using the Astro CLI                     |
+页脚是整站的**底板**：顶部一条和首页控制台同款的遥测读数（观测中 / 档案数量 / 最后同步 / 档案编号），
+下面三块铭牌（作者、终端式邮箱、此刻的实时时钟），底沿一根刻度尺，最底一条是底板铭牌与返回顶部按钮。
 
-## 👀 Want to learn more?
+三台机器共用同一套仪器语言：发丝线、等宽小字、刻度、状态灯、扫描光。
+零件拆成组件复用：
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- `LiveClock.astro` —— 每秒走一格的本地时钟，冒号跟着一起呼吸
+- `StatusLed.astro` —— 状态灯：呼吸（live）、快闪（busy）、常暗（idle）
+- `SignalBoard.astro` —— 通信板：雷达弧线 + 终端式 TX 邮箱，首页与关于页共用同一块
+- `PageDots.astro` —— 四段页位指示条，滚动时跟着当前区块移动
+- `DeviceSchematic.astro` —— 按项目类型画的设备线稿：浏览器有标签页和地址栏，终端有提示符和光标，编辑器有侧栏和行号
+- `DocRail.astro` —— 详情页的仪器侧栏：档号读数、目录、当前位置；滚动时目录高亮所在小节，左侧竖轨随阅读进度填充
+- `RelatedList.astro` —— 文末的关联档案：文章按标签关联，设备按类型与技术栈关联
+
+### 几处刻意的做法
+
+- **标题按标点断行**：中文没有词边界，标题里用 `white-space: nowrap` 的片段钉住「终端」这类词，
+  避免断行把它劈开
+- **文章卡的波形是标题本身**：每个字取码位映射成振幅，于是每篇笔记在右侧留下一条独一无二的信号迹
+- **正文逐段打号**：文章与项目详情用 CSS counter 给段落编号，像一份真正的档案文档
+- **详情页侧栏会跟着读**：目录随滚动高亮当前小节，底部标出「读到哪一节」，左边一根竖轨填出阅读进度
+- **关联档案是真关联**：文章按共同标签找邻居，设备按类型和技术栈找同架机器，不写死
+- **设备线稿不是插画**：按项目类型用同一套发丝线语言画出来，不引外部图片
+
+## 关于页的档案卷宗
+
+关于页的内容区被当成一份摊开的档案卷宗，每张卡片有自己的身份，而不是一排统一样式的方框：
+
+- **身份卡 = 证件**：左缘一列装订孔、徽标外套一圈刻度表盘、右上角斜盖的「已归档」印章、底部磁条带编号与邮箱、手写签名、压在最底下的描边大字水印
+- **档案读数 = 仪表板**：顶部一条流动的示波器波形、表头右侧一排细刻度、「此刻」前一颗呼吸的指示灯、右缘一列竖刻度轨
+- **原则 = 星图**：每条右侧一张微型星座图，和首屏的星座同一套语言；悬停时节点转橙、连线流动
+- **取舍 = 开关轨**：一条默认关着的刻度轨道，滑块停在 OFF，悬停时轻轻往 ON 挪一点
+- **履历 = 时间标尺**：左侧竖轨每隔一段挑出一小格，每条右上角一枚「VERIFIED」核验戳
+- **联络 = 通信板**：左侧是发射信号的雷达图形，邮箱是一行终端式的 TX 徽章 + 等宽地址 + 闪烁光标
+- **页位指示**：每个区块侧栏底部四段刻度，标出当前滚动到第几段
+
+### 关于页的动效系统
+
+关于页的动效分两层：**首屏是仪器启动，往下滚是逐段揭示**。
+
+首屏（档案卡区）：
+
+- **印章落章**：右上角的「已归档」从倾斜放大砸下来，落定时轻微回弹
+- **签名手写**：签名 SVG 用了 `pathLength="1"` 归一化，用 `stroke-dashoffset` 从满到空把笔画一笔画出来，
+  画完签名旁的「子殊 · 2026 · SHANGHAI」才淡入
+- **磁条读取**：悬停证件卡时一道光带扫过底部磁条
+- **仪表侧轨**：右缘的竖刻度轨上有一颗橙色扫描头在缓慢下移；悬停整块面板时，顶部波形提速并烧成橙色
+- **读数逐条点亮**：所在 / 坐标 / 邮箱 / 此刻 四行依次上浮，工具标签再错峰跟上
+
+往下滚：
+
+- **原则错峰**：三条原则从右侧依次滑入（0.04s / 0.13s / 0.22s），每条右侧的星图节点跟着逐个点亮
+- **悬停扫描带**：指到某条原则上，一道光带从左扫到右，编号转橙、星图连线流动
+- **履历逐条打印**：两条履历自上而下打印出来，各自的「VERIFIED」核验戳随后盖上
+- **页位指示跟随**：滚动时四段刻度条跟着当前区块移动，走到页面底部时最后一段必定点亮
+- **联络信号**：悬停信号板时雷达弧线扩散提速、弧线变亮，卡片上有一道扫描带掠过
+
+所有动效都包在 `@media (scripting: enabled) and (prefers-reduced-motion: no-preference)` 里：
+没有脚本、或用户要求减弱动效时，内容直接呈现最终状态，不会出现「该出现却没出现」的空白。
+错峰用的是 `transition` 而不是 `animation`，客户端切页时不会重播一遍。
+
+### 关于页的粒子宇宙
+
+关于页首屏是一片原生 WebGL 粒子场（`src/components/ParticleField.astro`），没有引入 three.js 之类的库：
+
+- **标题由粒子拼出来**：离屏 canvas 逐字采样标题的像素（实心行用 `fillText`、描边行用 `strokeText`），
+  拿到约 5200 个目标点；HTML 标题本体同时隐藏，只在没有 WebGL 时才作为降级显示
+- **逐字落位**：目标点按书写顺序排队，粒子一个接一个飞到自己的位置，像有人把标题写出来
+- **积分按真实时间分步推进**：每帧把时间拆成最多 6 个 ≤1/60 秒的子步再积分，低帧率设备也能收敛成字形；
+  阻尼分三档（文字重、尘埃中、星云轻），欠阻尼系统的收敛时间约等于 8 / 阻尼系数
+- **指针引力 + 涡流**：指针在场上拖着粒子走并让它们绕圈，移开就慢慢荡回去
+- **三条原则是三团星云**：悬停天上那颗主星（或下方对应的原则卡片）时，星云收紧、整团转橙、连线变成流动的橙色信号
+- **页面滚动时整片粒子按深度视差上移**；`prefers-reduced-motion` 下只画静态一帧
+
+粒子场通过 `document.dispatchEvent(new CustomEvent("starmap:active"))` 与页面通信：
+`detail` 是被点亮的星号（`"0"`～`"2"`），`"-1"` 表示全部熄灭。
+
+## 页面切换
+
+站点用 Astro 的 `<ClientRouter />` 走客户端路由，切换不再整页刷新：
+
+- `<html transition:animate="none">`：整页不进快照，导航条与星场保持实时渲染
+- `<main transition:animate="fade">`：只有正文做淡入淡出
+- 星场与顶部 dock 用 `transition:persist` 常驻：星点不重新随机、玻璃胶囊带着上一位置继续流动
+- 玻璃胶囊用弹簧驱动（`src/components/Nav.astro`），切页时从上一页那一项流向新项
+- 组件脚本都挂在 `astro:page-load` 上重新初始化；首屏也会触发一次，写初始化逻辑时别重复绑定
+- 新文档在进入快照前会被加上 `html.is-swapping`，强制显现元素可见，避免过渡里出现空白页
+- `/rss.xml` 这类非 HTML 资源加了 `data-astro-reload`，仍然整页加载
+
+## 目录结构
+
+```
+src/
+├── config/site.ts          # 站点唯一配置源：名字、简介、导航、社交、工具栈、履历
+├── content.config.ts       # 内容集合 schema（blog / projects）
+├── content/
+│   ├── blog/*.md            # 文章
+│   └── projects/*.md        # 项目
+├── components/
+│   ├── StarBackground.astro # 星场背景：深空底、银河带、等高线、三层星纹、视差、颗粒、渐晕
+│   ├── HeroHorizon.astro    # 首屏地平线弧：金→橙→红三层光带
+│   ├── HeroMark.astro       # 首屏视线环 + 地平线徽标
+│   ├── ParticleField.astro   # 粒子宇宙：原生 WebGL 粒子场 + 标题采样 + 引力涡流 + 星座连线
+│   ├── HorizonBadge.astro   # 圆形地平线徽标（纯 SVG）
+│   ├── LiveClock.astro      # 每秒走一格的本地时钟
+│   ├── StatusLed.astro      # 状态灯：呼吸 / 快闪 / 常暗
+│   ├── SignalBoard.astro    # 通信板：雷达弧线 + 终端式 TX 邮箱
+│   ├── PageDots.astro       # 四段页位指示条，跟随当前区块
+│   ├── DeviceSchematic.astro # 按项目类型画的设备线稿
+│   ├── Nav.astro            # 悬浮仪器条：徽标、滚动进度环、液态玻璃指示体（切页时流动，不跟鼠标）
+│   ├── Footer.astro
+│   ├── PostCard.astro       # 记录条：齿孔 + 档号 + 标题字形留下的波形
+│   ├── ProjectCard.astro    # 机架模块：机架耳 + 编号 + 设备线稿 + 状态灯
+│   └── PageHeader.astro     # 页头：眉标 + 两行主标题（第二行描边）
+├── layouts/
+│   ├── BaseLayout.astro     # 页面骨架、滚动显现
+│   └── PostLayout.astro     # 档案文档排版 + 仪器侧栏（档号 / 目录）+ 段落编号 + 阅读游标
+├── pages/
+│   ├── index.astro          # 首页：首屏 + 现在 / 作品 / 笔记 / 联络
+│   ├── blog/                # 文章列表 + 详情
+│   ├── projects/            # 项目列表 + 详情
+│   ├── about.astro          # 粒子宇宙首屏 + 在意的事（星云联动）/ 怎么工作 / 履历 / 联络
+│   ├── 404.astro
+│   └── rss.xml.ts           # 无依赖 RSS 输出
+├── styles/global.css        # 设计令牌与全局样式
+└── utils/date.ts
+```
+
+## 设计系统
+
+全部令牌在 `src/styles/global.css` 顶部的 `:root`：
+
+| 组   | 变量                                                  | 说明                      |
+| ---- | ----------------------------------------------------- | ------------------------- |
+| 底色 | `--void` `--void-deep` `--void-soft` `--surface`      | 深空蓝，不是纯黑          |
+| 文字 | `--star` `--mist` `--haze` `--azure`                  | `--star` 是近白偏冷       |
+| 强调 | `--ember` `--gold` `--flare`                          | 只用于编号、地平线、焦点  |
+| 圆角 | `--r-xs` … `--r-xl`                                   | 4 / 6 / 10 / 16 / 24 五档 |
+| 节奏 | `--ease-harmony` `--ease-emphasized` `--ease-measure` |                           |
+
+排版类：`display-hero` `display-xl` `display-lg` `display-md` `lede` `meta` `meta-xs`。
+组件类：`plate`（面板）、`plate-corners`（四角套准刻度）、`btn-solid` `btn-ghost`、
+`tag` `datum` `link-plus` `ghost-index`（幽灵编号）、`grid-12`（十二栏栅格）。
+
+### 换配色
+
+改 `src/styles/global.css` 里的变量即可，不要动组件里的硬编码色值。
+强调色只有三个（ember / gold / flare），换主题时建议同比例替换。
+
+## 怎么改
+
+### 改个人信息
+
+只改 `src/config/site.ts`：名字、职位、简介、邮箱、导航、社交链接、工具栈（`stack`）、
+在意的事（`interests`）、履历（`experience`）、档案编号（`archiveNo`）。
+
+这个文件里的每个字段都必须是确认过的真实信息。**不要写「待补充」**——
+`tests/site.test.ts` 会扫一遍配置和全部内容文件，一旦出现占位文案就报错。
+没把握的字段，宁可整项删掉，也不要占一行。
+
+### 写文章
+
+在 `src/content/blog/` 新建 `.md` 文件：
+
+```markdown
+---
+title: "标题"
+description: "一句话摘要"
+pubDate: 2026-11-06
+tags: ["CSS", "断点"]
+draft: false
+---
+
+正文，支持 GFM。
+```
+
+文件保存即自动出现在列表页，路由是 `/blog/<文件名>/`。
+带 `draft: true` 的文章不会出现在列表，也不会生成页面。
+
+### 加项目
+
+在 `src/content/projects/` 新建 `.md`：
+
+```markdown
+---
+title: "本地优先浏览器"
+description: "一句话摘要"
+kind: "浏览器"
+role: "独立开发"
+stack: ["Rust", "Local-first"]
+order: 1
+---
+
+## 做什么
+
+正文。分小节写，每节只讲一件事。
+```
+
+`kind` 是类型（浏览器 / 终端 / 编辑器），会显示在索引表的「类型」列和详情页字段表里。
+
+## 内容来源
+
+站内 4 篇文章与 3 个项目不是示例数据，是本人真实的技术随笔与在做的工具，
+最初写在 Nuxt 版站点（`~/codeRepo/astron`）里，迁到这里。
+
+迁移时只做了一类改动：把「这个站点」改成「上一版站点」，
+让文章讲的是被重构掉的那个版本，结论仍然成立。
+后来整套视觉设计被搬回 Nuxt 版的样子，第四篇的后记因此补了一段往返的记录。
+除此之外没有改写任何观点。
+
+## 部署前
+
+1. 把 `astro.config.mjs` 里的 `site` 改成你的正式域名（RSS 和绝对链接会用到）
+2. 确认 `site.ts` 里的邮箱、工具栈、社交链接都是最新的真实信息
+3. `bun run build`，把 `dist/` 部署到任意静态托管（Vercel / Netlify / GitHub Pages 都可以）
+
+## 生成预览图
+
+需要本机装有 Edge 或 Chrome：
+
+```sh
+bun run astro dev --background
+vpx scripts/capture-preview.mjs
+```
+
+会输出到 `preview/`。

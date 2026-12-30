@@ -1,0 +1,102 @@
+---
+interface Props {
+  /** 无脚本时的静态高亮位置（0 起） */
+  active?: number;
+  /** 刻度段数 */
+  total?: number;
+}
+const { active = 0, total = 4 } = Astro.props;
+---
+
+<span class="sec-dots" aria-hidden="true">
+  {Array.from({ length: total }, (_, i) => (
+    <i class={i === active ? "is-on" : undefined} />
+  ))}
+</span>
+
+<script>
+  /**
+   * 页位指示条：跟着当前滚动到的区块移动。
+   * 同一份逻辑服务首页与关于页，脚本整站只执行一次。
+   */
+  let bound = false;
+
+  const paintDots = () => {
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-sec]"));
+    const groups = Array.from(document.querySelectorAll<HTMLElement>(".sec-dots"));
+    if (sections.length === 0 || groups.length === 0) return;
+
+    const band = window.innerHeight * 0.42;
+    let active = -1;
+    sections.forEach((sec, i) => {
+      if (sec.getBoundingClientRect().top <= band) active = i;
+    });
+
+    // 页面见底时，最后一段也算点亮
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      active = sections.length - 1;
+    }
+
+    groups.forEach((group) => {
+      group.querySelectorAll("i").forEach((dot, i) => {
+        dot.classList.toggle("is-on", i === active);
+      });
+    });
+  };
+
+  const initDots = () => {
+    if (!bound) {
+      bound = true;
+      let ticking = false;
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          paintDots();
+        });
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+    }
+    paintDots();
+  };
+
+  document.addEventListener("astro:page-load", initDots);
+  initDots();
+</script>
+
+<style>
+  .sec-dots {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 1.6rem;
+  }
+
+  .sec-dots i {
+    display: block;
+    width: 13px;
+    height: 3px;
+    background-color: rgb(157 178 208 / 0.26);
+    transition:
+      width 0.5s var(--ease-emphasized),
+      background-color 0.45s var(--ease-harmony);
+  }
+
+  .sec-dots i.is-on {
+    width: 24px;
+    background-color: var(--ember);
+    animation: dot-breathe 2.8s var(--ease-measure) infinite;
+  }
+
+  @keyframes dot-breathe {
+    0%,
+    100% {
+      box-shadow: 0 0 6px rgb(217 119 69 / 0.4);
+    }
+    50% {
+      box-shadow: 0 0 15px rgb(217 119 69 / 0.9);
+    }
+  }
+</style>

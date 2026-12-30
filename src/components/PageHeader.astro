@@ -1,0 +1,185 @@
+---
+interface Props {
+  /** 左侧眉标，例如「笔记 / NOTES」 */
+  label: string;
+  /** 右侧编号，例如 04 */
+  index: string;
+  /** 第一行主标题 */
+  line: string;
+  /** 第二行主标题（描边层） */
+  lineOutline: string;
+  /** 页头下方的读数条，例如「4 篇记录」 */
+  stats?: { k: string; v: string }[];
+}
+const { label, index, line, lineOutline, stats = [] } = Astro.props;
+---
+
+<header class="page-head container reveal">
+  <div class="page-bar meta">
+    <span class="page-label">{label}</span>
+    <span class="page-index">{index}</span>
+  </div>
+
+  <div class="page-title-row">
+    <h1 class="page-title display-xl">
+      <span class="line-mask">
+        <span class="line-inner">{line}</span>
+      </span>
+      <span class="line-mask">
+        <span class="line-inner text-outline">{lineOutline}</span>
+      </span>
+    </h1>
+
+    {/* 抽屉拉环：这一页像从档案柜里抽出的一格 */}
+    <span class="page-tab" aria-hidden="true">
+      <span class="page-tab-hole"></span>
+      <span class="page-tab-code">{index}</span>
+    </span>
+  </div>
+
+  {stats.length > 0 && (
+    <dl class="page-stats">
+      {stats.map((item) => (
+        <div class="page-stat">
+          <dt>{item.k}</dt>
+          <dd>{item.v}</dd>
+        </div>
+      ))}
+    </dl>
+  )}
+
+  <div class="page-rule" aria-hidden="true"></div>
+</header>
+
+<style>
+  .page-head {
+    padding-top: clamp(2.5rem, 5vw, 4.5rem);
+    padding-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  .page-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    color: var(--haze);
+  }
+
+  .page-label {
+    letter-spacing: 0.22em;
+  }
+
+  .page-index {
+    color: var(--ember);
+    letter-spacing: 0.2em;
+  }
+
+  .page-title-row {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-top: 1.75rem;
+  }
+
+  .page-title {
+    min-width: 0;
+  }
+
+  /* 抽屉拉环标签 */
+  .page-tab {
+    position: relative;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: clamp(3.25rem, 5vw, 4.25rem);
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background-color: rgb(10 18 30 / 0.55);
+    box-shadow: var(--shadow-plate);
+    transform: rotate(-2deg);
+    transition:
+      transform 0.5s var(--ease-emphasized),
+      border-color 0.35s var(--ease-harmony);
+  }
+
+  .page-tab:hover {
+    transform: rotate(0deg) translateY(-3px);
+    border-color: rgb(220 192 138 / 0.45);
+  }
+
+  .page-tab-hole {
+    position: absolute;
+    top: 0.6rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    border: 1px solid rgb(157 178 208 / 0.45);
+    background-color: var(--void-deep);
+  }
+
+  .page-tab-code {
+    margin-top: 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+  }
+
+  /* 页头读数条 */
+  .page-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(1rem, 3vw, 2.5rem);
+    margin-top: 1.75rem;
+  }
+
+  .page-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .page-stat dt {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--haze);
+  }
+
+  .page-stat dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    color: var(--star);
+  }
+
+  /* 页脚刻度尺 */
+  .page-rule {
+    height: 9px;
+    margin-top: 1.5rem;
+    background-image: repeating-linear-gradient(
+      to right,
+      rgb(157 178 208 / 0.28) 0 1px,
+      transparent 1px 13px
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      black 0%,
+      rgb(0 0 0 / 0.35) 62%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(to right, black 0%, rgb(0 0 0 / 0.35) 62%, transparent 100%);
+  }
+
+  @media (max-width: 560px) {
+    .page-tab {
+      width: 2.75rem;
+    }
+  }
+</style>

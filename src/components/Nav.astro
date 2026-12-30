@@ -1,0 +1,848 @@
+---
+import { site } from "../config/site";
+import { stripBase, withBase } from "../utils/base";
+import HorizonBadge from "./HorizonBadge.astro";
+
+const current = stripBase(Astro.url.pathname);
+const isActive = (href: string) =>
+  href === "/" ? current === "/" : current.startsWith(href.replace(/\/$/, ""));
+
+// 品牌位承担「首页」，dock 里不再重复
+const items = site.nav.filter((item) => item.href !== "/");
+---
+
+<header class="dock-wrap" transition:persist="dock">
+  <div class="dock-shell">
+    <div class="dock" data-dock>
+      <span class="dock-glint" aria-hidden="true"></span>
+      <span class="dock-wake" data-wake aria-hidden="true"></span>
+      <span class="dock-liquid" data-liquid aria-hidden="true">
+        <span class="liquid-sheen" aria-hidden="true"></span>
+      </span>
+
+      <a
+        href={withBase("/")}
+        class:list={["dock-brand", { "is-active": isActive("/") }]}
+        aria-label="回到首页"
+        aria-current={isActive("/") ? "page" : undefined}
+        data-dock-item
+        data-href={withBase("/")}
+      >
+        <span class="dock-mark">
+          <span class="dock-ring" aria-hidden="true">
+            <svg class="dock-ring-svg" viewBox="0 0 38 38" fill="none">
+              <circle class="dock-ring-track" cx="19" cy="19" r="16.5"></circle>
+              <g class="dock-ring-progress">
+                <circle class="dock-ring-arc" cx="19" cy="19" r="16.5" pathLength="100"></circle>
+                <circle class="dock-ring-tail" cx="19" cy="19" r="16.5" pathLength="100"></circle>
+                <circle class="dock-ring-head" cx="19" cy="19" r="16.5" pathLength="100"></circle>
+              </g>
+            </svg>
+          </span>
+          <HorizonBadge size={26} uid="dock" muted />
+        </span>
+        <span class="dock-name">
+          <span class="dock-cn">{site.name}</span>
+          <span class="dock-latin">{site.latin}</span>
+        </span>
+      </a>
+
+      <span class="dock-divider" aria-hidden="true"></span>
+
+      <nav class="dock-nav" aria-label="主导航">
+        {items.map((item) => (
+          <a
+            href={withBase(item.href)}
+            class:list={["dock-item", { "is-active": isActive(item.href) }]}
+            aria-current={isActive(item.href) ? "page" : undefined}
+            data-dock-item
+            data-href={withBase(item.href)}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">
+      MENU
+    </button>
+  </div>
+
+  <nav class="mobile-nav" id="mobile-nav" hidden aria-label="移动端导航">
+    {items.map((item) => (
+      <a
+        href={withBase(item.href)}
+        class:list={["mobile-link", { "is-active": isActive(item.href) }]}
+        aria-current={isActive(item.href) ? "page" : undefined}
+      >
+        <span class="mono">{item.label}</span>
+        <span class="mobile-arrow mono">→</span>
+      </a>
+    ))}
+  </nav>
+</header>
+
+<script>
+  /* =========================================================
+     液态玻璃 dock
+     · 整个 dock 用 transition:persist 常驻，客户端导航时不重建
+     · 玻璃胶囊的位置与宽度各挂一条弹簧，切页时流动过去
+     ========================================================= */
+
+  type Box = { x: number; w: number };
+
+  let dock: HTMLElement | null = null;
+  let liquid: HTMLElement | null = null;
+  let wake: HTMLElement | null = null;
+  let resizeObserver: ResizeObserver | null = null;
+
+  const S = { x: 0, w: 0, vx: 0, vw: 0 };
+  let target: Box = { x: 0, w: 0 };
+  let running = false;
+  let lastT = 0;
+  /** 最近若干帧的位置，用来拖出一条滞后的尾迹 */
+  const trail: { t: number; x: number; w: number }[] = [];
+  /** 记住上一页停在哪一项，硬刷新时也能从那里流过来 */
+  const STORE = "dock:from";
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /** 去掉 base 前缀，比较时只看站点内的真实路径 */
+  const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const barePath = (p: string) => (BASE && p.startsWith(BASE) ? p.slice(BASE.length) || "/" : p);
+
+  const isActiveHref = (href: string) => {
+    const p = barePath(location.pathname);
+    const h = barePath(href);
+    return h === "/" ? p === "/" : p.startsWith(h.replace(/\/$/, ""));
+  };
+
+  const measure = (el: HTMLElement | null): Box | null => {
+    if (!el || !dock) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1) return null;
+    const dockRect = dock.getBoundingClientRect();
+    const border = Number.parseFloat(getComputedStyle(dock).borderLeftWidth) || 0;
+    return { x: r.left - dockRect.left - border, w: r.width };
+  };
+
+  /** 当前页对应的导航项：取路径匹配最长的一项 */
+  const activeEl = () => {
+    if (!dock) return null;
+    let best: HTMLElement | null = null;
+    let bestLen = -1;
+    dock.querySelectorAll<HTMLElement>("[data-href]").forEach((el) => {
+      const href = el.dataset.href ?? "";
+      if (!isActiveHref(href)) return;
+      if (href.length <= bestLen) return;
+      best = el;
+      bestLen = href.length;
+    });
+    return best;
+  };
+
+  /** 胶囊当前的行内状态：客户端导航时由 persist 原样带过来 */
+  const readState = (): Box | null => {
+    if (!liquid) return null;
+    const m = /translate3d\((-?[\d.]+)px/.exec(liquid.style.transform);
+    const w = Number.parseFloat(liquid.style.width);
+    if (!m || !Number.isFinite(w)) return null;
+    return { x: Number.parseFloat(m[1]), w };
+  };
+
+  const paint = () => {
+    if (!liquid) return;
+    const squash = Math.min(Math.abs(S.vx) * 0.0005, 0.05);
+    liquid.style.transform = `translate3d(${S.x.toFixed(2)}px, 0, 0) scaleY(${(1 - squash).toFixed(3)})`;
+    liquid.style.width = `${Math.max(0, S.w).toFixed(2)}px`;
+  };
+
+  const paintWake = (now: number) => {
+    if (!wake) return;
+    let past: { t: number; x: number; w: number } | undefined;
+    for (const s of trail) {
+      if (now - s.t >= 150) past = s;
+    }
+    if (!past) return;
+    const a = past.x + past.w / 2;
+    const b = S.x + S.w / 2;
+    const dist = Math.abs(b - a);
+    const left = Math.min(a, b) - S.w * 0.16;
+    const width = dist + S.w * 0.74;
+    wake.style.transform = `translate3d(${left.toFixed(2)}px, 0, 0)`;
+    wake.style.width = `${Math.max(0, width).toFixed(2)}px`;
+    wake.style.opacity = (Math.min(dist / 26, 1) * 0.8).toFixed(3);
+  };
+
+  const kick = () => {
+    if (reduce.matches) {
+      S.x = target.x;
+      S.w = target.w;
+      S.vx = 0;
+      S.vw = 0;
+      paint();
+      if (wake) wake.style.opacity = "0";
+      return;
+    }
+    if (running) return;
+    running = true;
+    lastT = performance.now();
+    requestAnimationFrame(tick);
+  };
+
+  const tick = (now: number) => {
+    const dt = Math.min((now - lastT) / 1000, 0.034) || 0.016;
+    lastT = now;
+    const decay = Math.exp(-14 * dt);
+    S.vx = (S.vx + (target.x - S.x) * 72 * dt) * decay;
+    S.vw = (S.vw + (target.w - S.w) * 72 * dt) * decay;
+    S.x += S.vx * dt;
+    S.w += S.vw * dt;
+    trail.push({ t: now, x: S.x, w: S.w });
+    while (trail.length > 48) trail.shift();
+
+    paint();
+    paintWake(now);
+
+    const moving =
+      Math.abs(target.x - S.x) > 0.12 ||
+      Math.abs(target.w - S.w) > 0.12 ||
+      Math.abs(S.vx) > 0.6 ||
+      Math.abs(S.vw) > 0.6;
+
+    if (moving) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    running = false;
+    S.x = target.x;
+    S.w = target.w;
+    S.vx = 0;
+    S.vw = 0;
+    paint();
+    if (wake) wake.style.opacity = "0";
+  };
+
+  /** 更新选中态，并把液体送到目标位置 */
+  const syncState = () => {
+    if (!dock) return;
+    const active = activeEl();
+    if (!active) return;
+
+    dock.querySelectorAll<HTMLElement>("[data-href]").forEach((el) => {
+      const on = el === active;
+      el.classList.toggle("is-active", on);
+      if (on) el.setAttribute("aria-current", "page");
+      else el.removeAttribute("aria-current");
+    });
+
+    const m = measure(active);
+    if (!m) return;
+    target = m;
+    kick();
+  };
+
+  /** 刚进页面时给弹簧一个起点 */
+  const seed = () => {
+    if (!liquid) return;
+    trail.length = 0;
+    if (wake) wake.style.opacity = "0";
+
+    const inherited = readState();
+    if (inherited) {
+      S.x = inherited.x;
+      S.w = inherited.w;
+    } else {
+      const m = measure(activeEl());
+      if (!m) return;
+      let from: Box | null = null;
+      try {
+        const stored = sessionStorage.getItem(STORE);
+        if (stored) {
+          from = measure(dock?.querySelector<HTMLElement>(`[data-href="${stored}"]`) ?? null);
+        }
+      } catch {
+        from = null;
+      }
+      S.x = from ? from.x : m.x;
+      S.w = from ? from.w : 0;
+    }
+    S.vx = 0;
+    S.vw = 0;
+    paint();
+  };
+
+  const initDock = () => {
+    const dockEl = document.querySelector<HTMLElement>("[data-dock]");
+    const liquidEl = document.querySelector<HTMLElement>("[data-liquid]");
+    const wakeEl = document.querySelector<HTMLElement>("[data-wake]");
+    if (!dockEl || !liquidEl || !wakeEl) return;
+
+    dock = dockEl;
+    liquid = liquidEl;
+    wake = wakeEl;
+
+    // 事件只挂一次：dock 被 persist，节点不会重建
+    if (!dockEl.dataset.wired) {
+      dockEl.dataset.wired = "1";
+
+      const menuBtn = document.querySelector<HTMLButtonElement>(".menu-btn");
+      const mobileNav = document.getElementById("mobile-nav");
+      if (menuBtn && mobileNav && !menuBtn.dataset.ready) {
+        menuBtn.dataset.ready = "1";
+        menuBtn.addEventListener("click", () => {
+          const open = menuBtn.getAttribute("aria-expanded") === "true";
+          menuBtn.setAttribute("aria-expanded", String(!open));
+          mobileNav.hidden = open;
+        });
+      }
+
+      resizeObserver = new ResizeObserver(() => syncState());
+      resizeObserver.observe(dockEl);
+      document.fonts?.ready.then(() => syncState());
+    }
+
+    seed();
+    syncState();
+    liquidEl.style.opacity = "1";
+    dockEl.classList.add("is-ready");
+
+    // 导航后收起移动端菜单
+    const menuBtn = document.querySelector<HTMLButtonElement>(".menu-btn");
+    const mobileNav = document.getElementById("mobile-nav");
+    if (menuBtn && mobileNav) {
+      menuBtn.setAttribute("aria-expanded", "false");
+      mobileNav.hidden = true;
+    }
+
+    // 记住当前页：硬刷新之后液体仍能从这里流过来
+    const active = activeEl();
+    try {
+      sessionStorage.setItem(STORE, active?.dataset.href ?? (BASE ? `${BASE}/` : "/"));
+    } catch {
+      /* 隐私模式下忽略 */
+    }
+  };
+
+  document.addEventListener("astro:page-load", initDock);
+  initDock();
+</script>
+
+<style>
+  /* ============ 悬浮 dock ============ */
+  .dock-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .dock-shell {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem 0.5rem;
+  }
+
+  .dock {
+    --dock-pad: 0.25rem;
+    --dock-radius: var(--r-xl);
+    --dock-inner-radius: calc(var(--dock-radius) - var(--dock-pad));
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    max-width: 100%;
+    padding: var(--dock-pad);
+    border: 1px solid rgb(238 242 248 / 0.12);
+    border-radius: var(--dock-radius);
+    background-color: rgb(7 12 21 / 0.86);
+    background-image: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.05),
+      rgb(255 255 255 / 0.012) 52%,
+      rgb(2 5 12 / 0.2)
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      inset 0 -1px 0 rgb(2 5 12 / 0.6),
+      0 20px 46px -30px rgb(0 0 0 / 0.95);
+    -webkit-backdrop-filter: blur(14px) saturate(118%);
+    backdrop-filter: blur(14px) saturate(118%);
+    isolation: isolate;
+  }
+
+  /* 顶边一道极淡的金色刻度线，替代整壳发光 */
+  .dock::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 18%;
+    right: 18%;
+    height: 1px;
+    background-image: linear-gradient(to right, transparent, rgb(220 192 138 / 0.5), transparent);
+    pointer-events: none;
+  }
+
+  @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .dock {
+      background-color: rgb(7 12 21 / 0.96);
+    }
+  }
+
+  /* 顶面斜光：固定不动，仪器条不跟鼠标跑 */
+  .dock-glint {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.8;
+  }
+
+  .dock-glint::before {
+    content: "";
+    position: absolute;
+    top: -80%;
+    left: -12%;
+    width: 52%;
+    height: 260%;
+    background: linear-gradient(
+      100deg,
+      rgb(255 255 255 / 0.05),
+      rgb(157 178 208 / 0.022) 52%,
+      transparent 78%
+    );
+  }
+
+  /* ============ 液态玻璃指示体 ============ */
+  /* 位置与宽度由弹簧驱动：一颗玻璃胶囊被拉着在项目之间流动 */
+  .dock-liquid {
+    position: absolute;
+    top: var(--dock-pad);
+    left: 0;
+    z-index: 0;
+    width: 0;
+    height: calc(100% - var(--dock-pad) * 2);
+    border-radius: 999px;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background-image: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.14),
+      rgb(255 255 255 / 0.055) 54%,
+      rgb(255 255 255 / 0.02)
+    );
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.09),
+      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      inset 0 -1px 0 rgb(220 192 138 / 0.55);
+    -webkit-backdrop-filter: blur(9px) saturate(150%) brightness(1.05);
+    backdrop-filter: blur(9px) saturate(150%) brightness(1.05);
+    transform-origin: 50% 50%;
+    will-change: transform, width;
+    transition: opacity 0.3s var(--ease-harmony);
+  }
+
+  /* 玻璃里流动的一道高光 */
+  .liquid-sheen {
+    position: absolute;
+    inset: -70% -90%;
+    background-image: linear-gradient(
+      102deg,
+      transparent 40%,
+      rgb(255 255 255 / 0.3) 50%,
+      transparent 60%
+    );
+    opacity: 0.5;
+    transform: translate3d(-42%, 0, 0);
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .liquid-sheen {
+      animation: liquid-sheen 5.6s var(--ease-measure) infinite;
+    }
+  }
+
+  @keyframes liquid-sheen {
+    0%,
+    100% {
+      transform: translate3d(-42%, 0, 0);
+      opacity: 0.3;
+    }
+    50% {
+      transform: translate3d(42%, 0, 0);
+      opacity: 0.62;
+    }
+  }
+
+  /* 尾迹：滞后的一团柔光，拖在胶囊后面，标出液体刚刚流过的方向 */
+  .dock-wake {
+    position: absolute;
+    top: var(--dock-pad);
+    left: 0;
+    z-index: 0;
+    width: 0;
+    height: calc(100% - var(--dock-pad) * 2);
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+      58% 118% at 50% 50%,
+      rgb(176 205 255 / 0.17),
+      rgb(176 205 255 / 0.06) 58%,
+      transparent 78%
+    );
+    will-change: transform, width, opacity;
+  }
+
+  .dock-brand {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding-inline: 0.5rem 0.625rem;
+    border-radius: var(--dock-inner-radius);
+  }
+
+  /* 进度环套在 26px 徽标外：38px 外框绝对定位，不参与布局 */
+  .dock-mark {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+
+  .dock-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.375rem;
+    height: 2.375rem;
+    margin: -1.1875rem 0 0 -1.1875rem;
+    pointer-events: none;
+  }
+
+  .dock-ring-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .dock-ring-track,
+  .dock-ring-arc,
+  .dock-ring-tail,
+  .dock-ring-head {
+    fill: none;
+    transition:
+      stroke 0.2s var(--ease-harmony),
+      opacity 0.2s var(--ease-harmony);
+  }
+
+  .dock-ring-track {
+    stroke: rgb(255 255 255 / 0.12);
+    stroke-width: 1;
+  }
+
+  .dock-ring-progress {
+    opacity: 0;
+  }
+
+  .dock-ring-arc {
+    stroke: var(--gold);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    opacity: 0.55;
+  }
+
+  .dock-ring-tail {
+    stroke: #e8d3a6;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 30 100;
+    stroke-dashoffset: 30;
+    opacity: 0.22;
+  }
+
+  .dock-ring-head {
+    stroke: #fff3d6;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-dasharray: 12 100;
+    stroke-dashoffset: 12;
+    opacity: 0.48;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dock-ring-tail {
+      opacity: 0.3;
+    }
+
+    .dock-ring-head {
+      opacity: 0.9;
+    }
+  }
+
+  .dock-brand:hover .dock-ring-track {
+    stroke: rgb(255 255 255 / 0.22);
+  }
+
+  .dock-brand:hover .dock-ring-arc {
+    opacity: 0.72;
+  }
+
+  /* 首选驱动：scroll(root block) 直接把进度映射到 0–100 */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .dock-ring-progress,
+      .dock-ring-arc,
+      .dock-ring-tail,
+      .dock-ring-head {
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root block);
+      }
+
+      .dock-ring-progress {
+        animation-name: dock-ring-awake;
+      }
+
+      .dock-ring-arc {
+        animation-name: dock-ring-fill;
+      }
+
+      .dock-ring-tail {
+        animation-name: dock-ring-trail;
+      }
+
+      .dock-ring-head {
+        animation-name: dock-ring-head;
+      }
+    }
+  }
+
+  @keyframes dock-ring-awake {
+    0% {
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes dock-ring-fill {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes dock-ring-trail {
+    from {
+      stroke-dashoffset: 30;
+    }
+    to {
+      stroke-dashoffset: -70;
+    }
+  }
+
+  @keyframes dock-ring-head {
+    from {
+      stroke-dashoffset: 12;
+    }
+    to {
+      stroke-dashoffset: -88;
+    }
+  }
+
+  .dock-name {
+    display: flex;
+    flex-direction: column;
+    line-height: none;
+  }
+
+  .dock-cn {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--star);
+  }
+
+  .dock-latin {
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--haze);
+  }
+
+  .dock-divider {
+    position: relative;
+    z-index: 1;
+    width: 1px;
+    height: 1.25rem;
+    background-color: var(--line);
+  }
+
+  .dock-nav {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .dock-item {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--dock-inner-radius);
+    font-size: 0.875rem;
+    line-height: 1;
+    color: var(--mist);
+    transition: color 0.2s var(--ease-harmony);
+  }
+
+  .dock-item:hover,
+  .dock-brand:hover {
+    color: var(--star);
+  }
+
+  /* 按下即点亮：切换的即时反馈 */
+  .dock-item:active,
+  .dock-brand:active {
+    color: var(--gold);
+  }
+
+  .dock-item.is-active {
+    color: var(--star);
+  }
+
+  /* 当前页标记：指示体被悬停预览带走后，仍能看出在哪一页 */
+  .dock-item.is-active::after {
+    content: "";
+    position: absolute;
+    bottom: 0.5rem;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    margin-left: -1.5px;
+    border-radius: 999px;
+    background-color: rgb(220 192 138 / 0.9);
+    box-shadow: 0 0 6px rgb(220 192 138 / 0.5);
+  }
+
+  /* 无 JS / 首帧回退：选中态直接落在链接自身 */
+  .dock:not(.is-ready) .dock-brand.is-active,
+  .dock:not(.is-ready) .dock-item.is-active {
+    background-image: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.1),
+      rgb(255 255 255 / 0.03) 58%,
+      rgb(255 255 255 / 0.012)
+    );
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.05),
+      inset 0 -1px 0 rgb(220 192 138 / 0.65);
+  }
+
+  /* ============ 移动端 ============ */
+  .menu-btn {
+    display: none;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background-color: rgb(7 12 21 / 0.86);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    color: var(--mist);
+  }
+
+  .menu-btn[aria-expanded="true"] {
+    color: var(--gold);
+    border-color: rgb(220 192 138 / 0.5);
+  }
+
+  .mobile-nav {
+    border-top: 1px solid var(--line);
+    background-color: rgb(4 8 16 / 0.92);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .mobile-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem var(--gutter);
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--mist);
+  }
+
+  .mobile-link span {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+  }
+
+  .mobile-arrow {
+    color: var(--haze);
+  }
+
+  .mobile-link.is-active {
+    color: var(--gold);
+  }
+
+  @media (min-width: 640px) {
+    .dock-shell {
+      padding-top: 1rem;
+    }
+
+    .dock-item {
+      padding-inline: 1rem;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .dock-nav,
+    .dock-divider,
+    .dock-name {
+      display: none;
+    }
+
+    .menu-btn {
+      display: block;
+    }
+
+    .dock-shell {
+      justify-content: space-between;
+      align-items: center;
+      padding-inline: 1rem;
+    }
+  }
+</style>

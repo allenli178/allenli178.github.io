@@ -20,6 +20,9 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
+# generated preview images (run scripts/capture-preview.mjs to rebuild)
+preview/
+
 # jetbrains setting folder
 .idea/
 !.vscode/

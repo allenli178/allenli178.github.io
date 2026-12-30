@@ -1,0 +1,262 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { formatShortDate } from "../utils/date";
+import { withBase } from "../utils/base";
+
+interface Props {
+  post: CollectionEntry<"blog">;
+  index?: number;
+}
+
+const { post, index = 0 } = Astro.props;
+const { title, description, pubDate, tags = [] } = post.data;
+const id = String(index + 1).padStart(2, "0");
+const minutes = Math.max(1, Math.round((post.body ?? "").trim().length / 500));
+
+/**
+ * 标题变成一条信号迹：每个字取码位映射成振幅，
+ * 于是每篇笔记在右侧都留下独一无二的波形。
+ */
+const wave = Array.from(title)
+  .slice(0, 26)
+  .map((ch, i, arr) => {
+    const code = ch.codePointAt(0) ?? 65;
+    const x = 3 + (i * 114) / Math.max(arr.length - 1, 1);
+    const y = 16 - ((code % 15) / 14) * 13;
+    return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+  })
+  .join(" ");
+---
+
+<a href={withBase(`/blog/${post.id}/`)} class="rec" data-tags={tags.join(",")}>
+  <span class="rec-sprockets" aria-hidden="true"></span>
+
+  <span class="rec-code">
+    <span class="rec-no">R-{id}</span>
+    <span class="rec-date">{formatShortDate(pubDate)}</span>
+  </span>
+
+  <span class="rec-body">
+    <span class="rec-title">{title}</span>
+    <span class="rec-desc">{description}</span>
+    {tags.length > 0 && (
+      <span class="rec-tags">
+        {tags.map((tag) => (
+          <span class="rec-tag">{tag}</span>
+        ))}
+      </span>
+    )}
+  </span>
+
+  <span class="rec-trace" aria-hidden="true">
+    <svg viewBox="0 0 120 32" fill="none" preserveAspectRatio="none">
+      <path class="rec-wave" d={wave} />
+    </svg>
+    <span class="rec-minutes">{minutes} MIN</span>
+  </span>
+
+  <span class="rec-go" aria-hidden="true">
+    →
+  </span>
+</a>
+
+<style>
+  .rec {
+    position: relative;
+    display: grid;
+    grid-template-columns: 24px 4.75rem minmax(0, 1fr) 7rem 1.25rem;
+    align-items: center;
+    gap: clamp(0.7rem, 1.4vw, 1.15rem);
+    padding: 1.05rem 1.1rem 1.05rem 0;
+    border-top: 1px solid var(--line);
+    color: inherit;
+    transition:
+      background-color 0.35s var(--ease-harmony),
+      padding-left 0.45s var(--ease-emphasized);
+  }
+
+  .rec:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* 左侧齿孔：像磁带或胶片被撕下来的那一段 */
+  .rec-sprockets {
+    align-self: stretch;
+    width: 12px;
+    background-image: radial-gradient(
+      circle at 50% 50%,
+      rgb(4 8 16 / 0.9) 3px,
+      rgb(4 8 16 / 0.25) 3.8px,
+      transparent 4.2px
+    );
+    background-size: 12px 18px;
+    background-repeat: repeat-y;
+    background-position: center;
+    opacity: 0.75;
+    transition: opacity 0.35s var(--ease-harmony);
+  }
+
+  .rec:hover {
+    background-color: rgb(217 119 69 / 0.04);
+    padding-left: 0.45rem;
+  }
+
+  .rec:hover .rec-sprockets {
+    opacity: 1;
+  }
+
+  .rec-code {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .rec-no {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(220 192 138 / 0.6);
+    transition: -webkit-text-stroke-color 0.4s var(--ease-harmony);
+  }
+
+  .rec:hover .rec-no {
+    -webkit-text-stroke-color: var(--ember);
+  }
+
+  .rec-date {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.1em;
+    color: var(--haze);
+    white-space: nowrap;
+  }
+
+  .rec-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .rec-title {
+    color: var(--star);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    transition: color 0.3s var(--ease-harmony);
+  }
+
+  .rec:hover .rec-title {
+    color: var(--gold);
+  }
+
+  .rec-desc {
+    color: var(--haze);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  .rec-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+  }
+
+  .rec-tag {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.12em;
+    color: var(--haze);
+  }
+
+  /* 右侧信号迹：标题的字形留下的波形 */
+  .rec-trace {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+  }
+
+  .rec-trace svg {
+    display: block;
+    width: 100%;
+    height: 30px;
+    overflow: visible;
+  }
+
+  .rec-wave {
+    fill: none;
+    stroke: rgb(157 178 208 / 0.42);
+    stroke-width: 1.1;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    transition: stroke 0.35s var(--ease-harmony);
+  }
+
+  .rec:hover .rec-wave {
+    stroke: var(--ember);
+  }
+
+  .rec-minutes {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.16em;
+    color: var(--haze);
+    white-space: nowrap;
+  }
+
+  .rec-go {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--haze);
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+      opacity 0.3s var(--ease-harmony),
+      transform 0.4s var(--ease-emphasized),
+      color 0.3s var(--ease-harmony);
+  }
+
+  .rec:hover .rec-go {
+    opacity: 1;
+    transform: translateX(0);
+    color: var(--ember);
+  }
+
+  @media (max-width: 760px) {
+    .rec {
+      grid-template-columns: 14px minmax(0, 1fr);
+      gap: 0.7rem 0.9rem;
+      padding: 1rem 0.6rem 1rem 0;
+    }
+
+    .rec-code {
+      grid-column: 2;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.6rem;
+    }
+
+    .rec-body {
+      grid-column: 2;
+    }
+
+    .rec-trace {
+      grid-column: 2;
+      align-items: flex-start;
+    }
+
+    .rec-trace svg {
+      height: 22px;
+    }
+
+    .rec-go {
+      display: none;
+    }
+  }
+</style>

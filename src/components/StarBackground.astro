@@ -1,0 +1,341 @@
+---
+/**
+ * 星场背景：深空底 + 银河带 + 等高线 + 三层星纹 + 视差星点 + 闪烁 + 颗粒 + 渐晕。
+ * 纯装饰层，不参与交互；无 JS 时静态星纹仍然成立。
+ */
+---
+
+<div class="starfield" aria-hidden="true" transition:persist="starfield">
+  <div class="space-base"></div>
+  <div class="galaxy-band"></div>
+
+  <div class="contour-layer">
+    <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" fill="none">
+      <g class="contour-group contour-group--a" stroke="#ffffff" stroke-opacity="0.05">
+        <path
+          d="M1140 -40C1130 80 1180 150 1270 150C1360 150 1420 90 1400 -20"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M1080 -40C1070 110 1150 210 1280 210C1400 210 1490 140 1470 -40"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M1020 -50C1000 150 1120 270 1290 270C1450 270 1550 170 1520 -40"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M960 -60C930 200 1090 330 1300 330C1490 330 1620 200 1580 -50"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M900 -70C860 250 1060 390 1310 390C1530 390 1700 240 1650 -60"
+          vector-effect="non-scaling-stroke"
+        ></path>
+      </g>
+
+      <g
+        class="contour-group contour-group--b"
+        stroke="#ffffff"
+        stroke-opacity="0.04"
+        stroke-width="0.9"
+      >
+        <path
+          d="M300 700C240 690 210 730 230 770C250 810 300 815 330 785C355 760 345 720 305 715Z"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M280 660C190 645 150 710 180 775C210 840 290 855 345 810C395 770 380 690 300 675Z"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M250 610C130 590 80 690 120 785C160 880 275 905 355 845C435 785 420 655 300 625Z"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M210 555C60 530 0 660 50 800C100 940 250 975 365 890C480 805 460 620 300 565Z"
+          vector-effect="non-scaling-stroke"
+        ></path>
+      </g>
+
+      <g class="contour-group contour-group--c" stroke="#ffffff" stroke-opacity="0.03">
+        <path
+          d="M-50 240C200 210 380 300 620 280C860 260 980 180 1180 200C1340 216 1440 300 1650 270"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M-50 470C180 430 360 520 640 500C900 480 1020 400 1220 420C1380 436 1480 520 1650 490"
+          vector-effect="non-scaling-stroke"
+        ></path>
+        <path
+          d="M-50 760C220 720 420 810 700 780C950 752 1100 690 1300 710C1440 725 1540 790 1650 770"
+          vector-effect="non-scaling-stroke"
+        ></path>
+      </g>
+    </svg>
+  </div>
+
+  <!-- 静态星空：无 JS 时唯一的星场来源 -->
+  <div class="star-static">
+    <div class="star-layer star-layer--far">
+      <svg class="star-svg" width="100%" height="100%">
+        <defs>
+          <pattern id="stars-far" width="620" height="620" patternUnits="userSpaceOnUse">
+            <g fill="#ffffff">
+              <circle cx="48" cy="62" r="0.8" opacity="0.42"></circle>
+              <circle cx="132" cy="24" r="0.7" opacity="0.3"></circle>
+              <circle cx="214" cy="96" r="0.9" opacity="0.5"></circle>
+              <circle cx="318" cy="42" r="0.7" opacity="0.32"></circle>
+              <circle cx="404" cy="118" r="0.8" opacity="0.4"></circle>
+              <circle cx="512" cy="58" r="1" opacity="0.48"></circle>
+              <circle cx="84" cy="164" r="0.7" opacity="0.28"></circle>
+              <circle cx="176" cy="212" r="0.9" opacity="0.44"></circle>
+              <circle cx="268" cy="158" r="0.8" opacity="0.34"></circle>
+              <circle cx="362" cy="232" r="0.7" opacity="0.26"></circle>
+              <circle cx="462" cy="178" r="0.9" opacity="0.4"></circle>
+              <circle cx="566" cy="228" r="0.8" opacity="0.36"></circle>
+              <circle cx="36" cy="306" r="0.8" opacity="0.3"></circle>
+              <circle cx="144" cy="342" r="1" opacity="0.46"></circle>
+              <circle cx="242" cy="298" r="0.7" opacity="0.26"></circle>
+              <circle cx="338" cy="368" r="0.9" opacity="0.38"></circle>
+              <circle cx="438" cy="318" r="0.8" opacity="0.3"></circle>
+              <circle cx="528" cy="382" r="1" opacity="0.44"></circle>
+              <circle cx="92" cy="446" r="0.7" opacity="0.24"></circle>
+              <circle cx="202" cy="492" r="0.9" opacity="0.36"></circle>
+              <circle cx="296" cy="436" r="0.8" opacity="0.3"></circle>
+              <circle cx="398" cy="508" r="0.7" opacity="0.24"></circle>
+              <circle cx="494" cy="462" r="0.9" opacity="0.4"></circle>
+              <circle cx="588" cy="536" r="0.8" opacity="0.32"></circle>
+              <circle cx="58" cy="566" r="0.9" opacity="0.34"></circle>
+              <circle cx="166" cy="596" r="0.7" opacity="0.26"></circle>
+              <circle cx="274" cy="552" r="0.8" opacity="0.28"></circle>
+              <circle cx="374" cy="604" r="0.7" opacity="0.24"></circle>
+              <circle cx="474" cy="576" r="0.9" opacity="0.36"></circle>
+              <circle cx="574" cy="614" r="0.8" opacity="0.3"></circle>
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#stars-far)"></rect>
+      </svg>
+    </div>
+  </div>
+
+  <div class="star-scroll star-scroll--mid">
+    <div class="star-layer star-layer--mid">
+      <svg class="star-svg" width="100%" height="100%">
+        <defs>
+          <pattern id="stars-mid" width="760" height="760" patternUnits="userSpaceOnUse">
+            <g fill="#ffffff">
+              <circle cx="66" cy="112" r="1.2" opacity="0.52"></circle>
+              <circle cx="188" cy="58" r="1" opacity="0.4"></circle>
+              <circle cx="296" cy="146" r="1.4" opacity="0.62"></circle>
+              <circle cx="428" cy="74" r="1.1" opacity="0.46"></circle>
+              <circle cx="562" cy="128" r="1.5" opacity="0.64"></circle>
+              <circle cx="676" cy="52" r="1" opacity="0.38"></circle>
+              <circle cx="104" cy="252" r="1.3" opacity="0.54"></circle>
+              <circle cx="242" cy="312" r="1" opacity="0.36"></circle>
+              <circle cx="362" cy="238" r="1.4" opacity="0.58"></circle>
+              <circle cx="492" cy="306" r="1.1" opacity="0.42"></circle>
+              <circle cx="626" cy="248" r="1.3" opacity="0.52"></circle>
+              <circle cx="714" cy="338" r="1" opacity="0.34"></circle>
+              <circle cx="48" cy="416" r="1.2" opacity="0.48"></circle>
+              <circle cx="168" cy="478" r="1.1" opacity="0.4"></circle>
+              <circle cx="306" cy="432" r="1.5" opacity="0.6"></circle>
+              <circle cx="436" cy="502" r="1" opacity="0.34"></circle>
+              <circle cx="544" cy="446" r="1.2" opacity="0.46"></circle>
+              <circle cx="688" cy="498" r="1.4" opacity="0.54"></circle>
+              <circle cx="92" cy="612" r="1.3" opacity="0.5"></circle>
+              <circle cx="228" cy="672" r="1" opacity="0.34"></circle>
+              <circle cx="368" cy="612" r="1.2" opacity="0.44"></circle>
+              <circle cx="504" cy="676" r="1.1" opacity="0.38"></circle>
+              <circle cx="642" cy="628" r="1.4" opacity="0.52"></circle>
+              <circle cx="722" cy="712" r="1" opacity="0.32"></circle>
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#stars-mid)"></rect>
+      </svg>
+    </div>
+  </div>
+
+  <div class="star-scroll star-scroll--near">
+    <div class="star-layer star-layer--near">
+      <svg class="star-svg" width="100%" height="100%">
+        <defs>
+          <pattern id="stars-near" width="980" height="980" patternUnits="userSpaceOnUse">
+            <g fill="#ffffff">
+              <circle cx="118" cy="146" r="1.8" opacity="0.7"></circle>
+              <circle cx="342" cy="82" r="1.4" opacity="0.5"></circle>
+              <circle cx="554" cy="188" r="2" opacity="0.78"></circle>
+              <circle cx="786" cy="96" r="1.5" opacity="0.54"></circle>
+              <circle cx="892" cy="204" r="1.7" opacity="0.62"></circle>
+              <circle cx="206" cy="368" r="1.6" opacity="0.58"></circle>
+              <circle cx="432" cy="318" r="2.1" opacity="0.8"></circle>
+              <circle cx="648" cy="402" r="1.4" opacity="0.46"></circle>
+              <circle cx="842" cy="342" r="1.8" opacity="0.66"></circle>
+              <circle cx="92" cy="612" r="1.5" opacity="0.5"></circle>
+              <circle cx="318" cy="688" r="1.9" opacity="0.68"></circle>
+              <circle cx="524" cy="602" r="1.4" opacity="0.44"></circle>
+              <circle cx="742" cy="704" r="2" opacity="0.72"></circle>
+              <circle cx="892" cy="596" r="1.5" opacity="0.48"></circle>
+              <circle cx="186" cy="886" r="1.7" opacity="0.56"></circle>
+              <circle cx="452" cy="858" r="1.4" opacity="0.44"></circle>
+              <circle cx="678" cy="902" r="1.8" opacity="0.6"></circle>
+            </g>
+            <g fill="#ffffff">
+              <path
+                d="M252 236c0.5 4.2 1.8 5.5 6 6-4.2 0.5-5.5 1.8-6 6-0.5-4.2-1.8-5.5-6-6 4.2-0.5 5.5-1.8 6-6z"
+                opacity="0.62"
+              ></path>
+              <path
+                d="M716 526c0.6 5 2.2 6.6 7.2 7.2-5 0.6-6.6 2.2-7.2 7.2-0.6-5-2.2-6.6-7.2-7.2 5-0.6 6.6-2.2 7.2-7.2z"
+                opacity="0.56"
+              ></path>
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#stars-near)"></rect>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 视差星场：脚本生成的盒阴影星点，鼠标移动时轻微位移 -->
+  <div class="parallax-stars" data-parallax>
+    <div class="px-layer px-layer--1">
+      <i data-count="620"></i>
+    </div>
+    <div class="px-layer px-layer--2">
+      <i data-count="280"></i>
+    </div>
+    <div class="px-layer px-layer--3">
+      <i data-count="140"></i>
+    </div>
+  </div>
+
+  <div class="twinkle-layer">
+    <span class="twinkle" style="left: 12%; top: 22%; --twinkle-delay: 0s"></span>
+    <span class="twinkle twinkle--lg" style="left: 68%; top: 16%; --twinkle-delay: 1.8s"></span>
+    <span class="twinkle" style="left: 83%; top: 38%; --twinkle-delay: 3.4s"></span>
+    <span class="twinkle twinkle--sm" style="left: 34%; top: 44%; --twinkle-delay: 5.2s"></span>
+    <span class="twinkle" style="left: 56%; top: 62%; --twinkle-delay: 2.6s"></span>
+    <span class="twinkle twinkle--sm" style="left: 21%; top: 74%; --twinkle-delay: 6.4s"></span>
+    <span class="twinkle twinkle--lg" style="left: 74%; top: 78%; --twinkle-delay: 4.1s"></span>
+    <span class="twinkle" style="left: 47%; top: 14%; --twinkle-delay: 7.3s"></span>
+  </div>
+
+  <div class="grain-layer"></div>
+  <div class="vignette-layer"></div>
+</div>
+
+<script>
+  const initStarfield = () => {
+    const root = document.querySelector<HTMLElement>("[data-parallax]");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "1";
+
+    // 星点：盒阴影生成，比图片省，也不需要额外请求
+    root.querySelectorAll<HTMLElement>("i[data-count]").forEach((node) => {
+      const count = Number(node.dataset.count ?? "0");
+      const shadows: string[] = [];
+      for (let i = 0; i < count; i++) {
+        const x = Math.floor(Math.random() * 4000) - 2000;
+        const y = Math.floor(Math.random() * 4000) - 2000;
+        shadows.push(`${x}px ${y}px rgba(255,255,255,0.82)`);
+      }
+      node.style.boxShadow = shadows.join(", ");
+    });
+
+    // 鼠标视差：只在细指针下启用，阻尼跟随
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!fine.matches || reduced.matches) return;
+
+    let tx = 0;
+    let ty = 0;
+    let cx = 0;
+    let cy = 0;
+    let frame = 0;
+
+    const tick = () => {
+      cx += (tx - cx) * 0.08;
+      cy += (ty - cy) * 0.08;
+      root.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
+      if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) {
+        frame = requestAnimationFrame(tick);
+      } else {
+        frame = 0;
+      }
+    };
+
+    const onMove = (event: PointerEvent) => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      tx = -((event.clientX - w / 2) / w) * 18;
+      ty = -((event.clientY - h / 2) / h) * 12;
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+  };
+
+  document.addEventListener("astro:page-load", initStarfield);
+  initStarfield();
+</script>
+
+<style>
+  .starfield {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .parallax-stars {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    will-change: transform;
+  }
+
+  .px-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2000px;
+  }
+
+  .px-layer > i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 1px;
+    height: 1px;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .px-layer--1 {
+    opacity: 0.45;
+  }
+
+  .px-layer--2 {
+    opacity: 0.6;
+  }
+
+  .px-layer--2 > i {
+    width: 2px;
+    height: 2px;
+  }
+
+  .px-layer--3 {
+    opacity: 0.75;
+  }
+
+  .px-layer--3 > i {
+    width: 3px;
+    height: 3px;
+  }
+</style>

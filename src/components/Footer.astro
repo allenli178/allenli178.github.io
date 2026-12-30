@@ -1,0 +1,418 @@
+---
+import { getCollection } from "astro:content";
+import { site } from "../config/site";
+import { formatShortDate } from "../utils/date";
+import { withBase } from "../utils/base";
+import LiveClock from "./LiveClock.astro";
+import StatusLed from "./StatusLed.astro";
+
+const year = new Date().getFullYear();
+
+const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const projects = await getCollection("projects");
+const sync = posts[0] ? formatShortDate(posts[0].data.pubDate) : "—";
+---
+
+<footer class="foot">
+  <div class="foot-glow" aria-hidden="true"></div>
+
+  <div class="container">
+    {/* 底板遥测：和首页控制台同一套读数 */}
+    <div class="foot-tele">
+      <div class="foot-tele-cell">
+        <StatusLed state="live" label="观测中 / LIVE" tone="ember" />
+      </div>
+      <div class="foot-tele-cell">
+        <span class="foot-tele-k">档案 / ARCHIVE</span>
+        <span class="foot-tele-v">
+          {posts.length} 记录 · {projects.length} 项目
+        </span>
+      </div>
+      <div class="foot-tele-cell">
+        <span class="foot-tele-k">最后同步 / SYNC</span>
+        <span class="foot-tele-v">{sync}</span>
+      </div>
+      <div class="foot-tele-cell">
+        <span class="foot-tele-k">编号 / NO.</span>
+        <span class="foot-tele-v foot-tele-id">{site.archiveNo}</span>
+      </div>
+    </div>
+
+    <div class="foot-colophon">
+      <div class="foot-col">
+        <span class="foot-k meta">作者 / AUTHOR</span>
+        <p class="foot-name">
+          {site.name}
+          <span class="foot-latin">{site.latin}</span>
+        </p>
+        <p class="foot-desc">{site.role}</p>
+      </div>
+
+      <div class="foot-col">
+        <span class="foot-k meta">书信 / SIGNAL</span>
+        <a class="foot-mail" href={`mailto:${site.email}`}>
+          <span class="foot-mail-tag">TX</span>
+          <span class="foot-mail-addr">{site.email}</span>
+          <span class="foot-mail-cursor" aria-hidden="true"></span>
+        </a>
+        <p class="foot-desc">目前唯一可靠的联络方式</p>
+      </div>
+
+      <div class="foot-col">
+        <span class="foot-k meta">此刻 / NOW</span>
+        <LiveClock label="本地时间 / LOCAL" stacked />
+        <p class="foot-now">{site.status}</p>
+      </div>
+    </div>
+
+    {/* 底板刻度尺 */}
+    <div class="foot-rule" aria-hidden="true"></div>
+
+    <div class="foot-bottom">
+      <span class="meta foot-copy">
+        © {year} {site.name} / {site.latin}
+      </span>
+      <span class="meta foot-plate">观测台档案 · 底板 / BASEPLATE</span>
+      <span class="foot-links">
+        <a href={withBase("/rss.xml")} data-astro-reload>
+          RSS
+        </a>
+        <a href="#top" class="foot-top">
+          <span class="foot-top-arrow" aria-hidden="true">
+            ↑
+          </span>
+          返回顶部
+        </a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    position: relative;
+    margin-top: clamp(4rem, 9vw, 8rem);
+    border-top: 1px solid var(--line);
+    padding-block: 2.25rem 2rem;
+    overflow: hidden;
+  }
+
+  /* 底部暖光：与首屏地平线呼应，收尾时把视线压回画面下缘 */
+  .foot-glow {
+    position: absolute;
+    left: 50%;
+    bottom: -60%;
+    width: min(140vw, 80rem);
+    height: 34rem;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: radial-gradient(
+      50% 62% at 50% 100%,
+      rgb(217 119 69 / 0.12),
+      rgb(220 192 138 / 0.05) 46%,
+      transparent 74%
+    );
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .foot-glow {
+      animation: foot-glow-breathe 13s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes foot-glow-breathe {
+    from {
+      opacity: 0.7;
+      transform: translateX(-50%) translateY(0);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-14px);
+    }
+  }
+
+  /* ============ 底板遥测 ============ */
+  .foot-tele {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-bottom: 1.15rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* 遥测条底沿的刻度带 */
+  .foot-tele::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 5px;
+    background-image: repeating-linear-gradient(
+      to right,
+      rgb(157 178 208 / 0.22) 0 1px,
+      transparent 1px 12px
+    );
+    pointer-events: none;
+  }
+
+  .foot-tele-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0 1.1rem;
+    border-left: 1px solid var(--line-soft);
+  }
+
+  .foot-tele-cell:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .foot-tele-k {
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    line-height: 1.6;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--haze);
+  }
+
+  .foot-tele-v {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    color: var(--star);
+  }
+
+  .foot-tele-id {
+    color: var(--gold);
+  }
+
+  /* ============ 三栏铭牌 ============ */
+  .foot-colophon {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 3rem);
+    padding-block: 2.5rem;
+  }
+
+  .foot-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .foot-k {
+    color: var(--haze);
+  }
+
+  .foot-name {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    color: var(--star);
+    font-size: 1.05rem;
+  }
+
+  .foot-latin {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.28em;
+    color: var(--gold);
+  }
+
+  .foot-desc {
+    color: var(--haze);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  /* 终端式邮箱：和通信板同一套语言 */
+  .foot-mail {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    align-self: flex-start;
+    color: var(--star);
+    font-size: 0.9375rem;
+    transition: color 0.24s var(--ease-harmony);
+  }
+
+  .foot-mail:hover {
+    color: var(--ember);
+  }
+
+  .foot-mail-tag {
+    padding: 0.1rem 0.3rem;
+    border: 1px solid rgb(217 119 69 / 0.5);
+    border-radius: 2px;
+    color: var(--ember);
+    font-family: var(--font-mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+  }
+
+  .foot-mail-addr {
+    font-family: var(--font-mono);
+  }
+
+  .foot-mail-cursor {
+    width: 0.5em;
+    height: 1.05em;
+    background-color: var(--ember);
+    align-self: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .foot-mail-cursor {
+      animation: foot-caret 1.15s steps(2, jump-none) infinite;
+    }
+  }
+
+  @keyframes foot-caret {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .foot-now {
+    color: var(--mist);
+    font-size: 0.9375rem;
+    line-height: 1.8;
+  }
+
+  /* ============ 底板刻度尺 ============ */
+  .foot-rule {
+    height: 9px;
+    background-image: repeating-linear-gradient(
+      to right,
+      rgb(157 178 208 / 0.26) 0 1px,
+      transparent 1px 13px
+    );
+    -webkit-mask-image: linear-gradient(to right, black 0%, rgb(0 0 0 / 0.3) 70%, transparent 100%);
+    mask-image: linear-gradient(to right, black 0%, rgb(0 0 0 / 0.3) 70%, transparent 100%);
+  }
+
+  /* ============ 底部铭牌条 ============ */
+  .foot-bottom {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding-top: 1.4rem;
+  }
+
+  .foot-copy,
+  .foot-plate {
+    color: var(--haze);
+  }
+
+  .foot-plate {
+    color: var(--navy);
+  }
+
+  .foot-links {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .foot-links > a {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--haze);
+    transition: color 0.2s var(--ease-harmony);
+  }
+
+  .foot-links > a:hover {
+    color: var(--gold);
+  }
+
+  /* 返回顶部：做成一个仪表按钮 */
+  .foot-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.28rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    transition:
+      border-color 0.25s var(--ease-harmony),
+      color 0.25s var(--ease-harmony),
+      transform 0.3s var(--ease-harmony);
+  }
+
+  .foot-top:hover {
+    border-color: rgb(217 119 69 / 0.55);
+    color: var(--ember);
+    transform: translateY(-2px);
+  }
+
+  .foot-top-arrow {
+    transition: transform 0.4s var(--ease-emphasized);
+  }
+
+  .foot-top:hover .foot-top-arrow {
+    transform: translateY(-3px);
+  }
+
+  @media (max-width: 900px) {
+    .foot-tele {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 1rem;
+    }
+
+    .foot-tele-cell:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .foot-tele-cell:nth-child(n + 3) {
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--line-soft);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .foot-colophon {
+      grid-template-columns: 1fr;
+      gap: 1.75rem;
+    }
+
+    .foot-bottom {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
+  @media (max-width: 460px) {
+    .foot-tele {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .foot-tele-cell {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .foot-tele-cell + .foot-tele-cell {
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--line-soft);
+    }
+  }
+</style>

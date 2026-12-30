@@ -1,0 +1,180 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHeader from "../../components/PageHeader.astro";
+import PostCard from "../../components/PostCard.astro";
+
+const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+const tags = [...new Set(posts.flatMap((post) => post.data.tags))].sort();
+
+/** 每个标签下有几条，像柜子里的分层标签 */
+const tagCount = new Map<string, number>();
+posts.forEach((post) =>
+  post.data.tags.forEach((tag) => tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1)),
+);
+
+const minutes = posts.reduce(
+  (sum, post) => sum + Math.max(1, Math.round((post.body ?? "").trim().length / 500)),
+  0,
+);
+---
+
+<BaseLayout title="笔记" description="建造这个站时写下的记录。">
+  <PageHeader
+    label="笔记 / NOTES"
+    index="04"
+    line="把造站的过程，"
+    lineOutline="写成四条记录。"
+    stats={[
+      { k: "记录 / RECORDS", v: `${posts.length} 篇` },
+      { k: "标签 / TAGS", v: `${tags.length} 个` },
+      { k: "总时长 / READ", v: `${minutes} 分钟` },
+    ]}
+  />
+
+  <section class="container page-body">
+    {/* 索引标签：像柜子上贴的一排分类签，当前这一张立起来 */}
+    <div class="filter reveal" data-filter>
+      <button type="button" class="fbtn is-active" data-tag="all">
+        全部
+        <span class="fbtn-n">{posts.length}</span>
+      </button>
+      {tags.map((tag) => (
+        <button type="button" class="fbtn" data-tag={tag}>
+          {tag}
+          <span class="fbtn-n">{tagCount.get(tag)}</span>
+        </button>
+      ))}
+    </div>
+
+    <div class="list reveal">
+      {posts.map((post, i) => (
+        <PostCard post={post} index={i} />
+      ))}
+    </div>
+
+    <p class="empty" data-empty style="display: none">
+      这个标签下面没有记录。
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  const initFilter = () => {
+    const bar = document.querySelector<HTMLElement>("[data-filter]");
+    const cards = Array.from(document.querySelectorAll<HTMLElement>(".rec[data-tags]"));
+    const empty = document.querySelector<HTMLElement>("[data-empty]");
+    if (!bar || cards.length === 0) return;
+    if (bar.dataset.ready) return;
+    bar.dataset.ready = "1";
+
+    bar.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      const btn = target.closest<HTMLButtonElement>("button[data-tag]");
+      if (!btn) return;
+
+      const tag = btn.dataset.tag ?? "all";
+      bar.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b === btn));
+
+      let visible = 0;
+      cards.forEach((card) => {
+        const cardTags = (card.dataset.tags ?? "").split(",");
+        const show = tag === "all" || cardTags.includes(tag);
+        card.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+
+      if (empty) empty.style.display = visible > 0 ? "none" : "";
+    });
+  };
+
+  document.addEventListener("astro:page-load", initFilter);
+  initFilter();
+</script>
+
+<style>
+  .page-body {
+    padding-bottom: 4rem;
+  }
+
+  /* 索引标签：没有选中的一张往下沉半格，选中的那张立起来 */
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .fbtn {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin-bottom: -1px;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    color: var(--haze);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    transition:
+      color 0.2s var(--ease-harmony),
+      border-color 0.2s var(--ease-harmony),
+      background-color 0.2s var(--ease-harmony),
+      transform 0.25s var(--ease-emphasized);
+  }
+
+  /* 标签角上的小拉环 */
+  .fbtn::after {
+    content: "";
+    position: absolute;
+    top: 0.4rem;
+    right: 0.45rem;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    opacity: 0.35;
+    transition: opacity 0.2s var(--ease-harmony);
+  }
+
+  .fbtn:hover {
+    color: var(--mist);
+    border-color: var(--line);
+  }
+
+  .fbtn:hover::after {
+    opacity: 0.8;
+  }
+
+  .fbtn.is-active {
+    color: var(--ember);
+    border-color: var(--line);
+    border-bottom-color: rgb(10 18 30 / 0.95);
+    background-color: rgb(10 18 30 / 0.95);
+  }
+
+  .fbtn-n {
+    font-size: 0.5625rem;
+    letter-spacing: 0.08em;
+    opacity: 0.65;
+  }
+
+  .list {
+    display: grid;
+  }
+
+  .empty {
+    padding: 3rem 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    color: var(--haze);
+  }
+</style>

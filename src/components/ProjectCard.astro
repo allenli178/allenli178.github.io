@@ -1,0 +1,235 @@
+---
+import type { CollectionEntry } from "astro:content";
+import DeviceSchematic from "./DeviceSchematic.astro";
+import StatusLed from "./StatusLed.astro";
+import { withBase } from "../utils/base";
+
+interface Props {
+  project: CollectionEntry<"projects">;
+  index?: number;
+}
+
+const { project, index = 0 } = Astro.props;
+const { title, description, kind, stack = [], demo } = project.data;
+const id = String(index + 1).padStart(2, "0");
+const live = Boolean(demo);
+---
+
+<a href={withBase(`/projects/${project.id}/`)} class="mod">
+  {/* 机架耳：两个螺丝孔，像插在机架上的一台设备 */}
+  <span class="mod-ear" aria-hidden="true">
+    <i></i>
+    <i></i>
+  </span>
+
+  <span class="mod-head">
+    <span class="mod-no">{id}</span>
+    <span class="mod-kind">
+      <StatusLed state={live ? "live" : "busy"} />
+      {kind}
+    </span>
+  </span>
+
+  <span class="mod-body">
+    <span class="mod-title">{title}</span>
+    <span class="mod-desc">{description}</span>
+    <span class="mod-tags">
+      {stack.map((item) => (
+        <span class="mod-tag">{item}</span>
+      ))}
+    </span>
+  </span>
+
+  <span class="mod-schem" aria-hidden="true">
+    <DeviceSchematic kind={kind} />
+  </span>
+
+  <span class="mod-go" aria-hidden="true">
+    →
+  </span>
+</a>
+
+<style>
+  .mod {
+    position: relative;
+    display: grid;
+    grid-template-columns: 26px 6.5rem minmax(0, 1fr) 8.5rem 1.5rem;
+    align-items: center;
+    gap: clamp(0.85rem, 1.8vw, 1.5rem);
+    padding: 1.1rem 1.1rem 1.1rem 0;
+    border-top: 1px solid var(--line);
+    color: inherit;
+    transition:
+      background-color 0.35s var(--ease-harmony),
+      padding-left 0.45s var(--ease-emphasized);
+  }
+
+  .mod:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mod:hover {
+    background-color: rgb(217 119 69 / 0.04);
+    padding-left: 0.5rem;
+  }
+
+  /* 机架耳 */
+  .mod-ear {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    padding-block: 0.4rem;
+    background-image: linear-gradient(to right, rgb(157 178 208 / 0.12), rgb(157 178 208 / 0.04));
+    border-right: 1px solid var(--line-soft);
+  }
+
+  .mod-ear i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid rgb(157 178 208 / 0.35);
+    background-color: var(--void-deep);
+    transition: border-color 0.35s var(--ease-harmony);
+  }
+
+  .mod:hover .mod-ear i {
+    border-color: rgb(220 192 138 / 0.7);
+  }
+
+  .mod-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .mod-no {
+    font-family: var(--font-mono);
+    font-size: clamp(1.4rem, 2.6vw, 2rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(220 192 138 / 0.6);
+    transition: -webkit-text-stroke-color 0.4s var(--ease-harmony);
+  }
+
+  .mod:hover .mod-no {
+    -webkit-text-stroke-color: var(--ember);
+  }
+
+  .mod-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--haze);
+    white-space: nowrap;
+  }
+
+  .mod-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .mod-title {
+    color: var(--star);
+    font-size: 1.125rem;
+    line-height: 1.45;
+    transition: color 0.3s var(--ease-harmony);
+  }
+
+  .mod:hover .mod-title {
+    color: var(--gold);
+  }
+
+  .mod-desc {
+    color: var(--haze);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  .mod-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+  }
+
+  .mod-tag {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    font-family: var(--font-mono);
+    font-size: 0.5625rem;
+    letter-spacing: 0.12em;
+    color: var(--haze);
+  }
+
+  /* 缩略线稿 */
+  .mod-schem {
+    display: block;
+    opacity: 0.5;
+    transition: opacity 0.4s var(--ease-harmony);
+  }
+
+  .mod-schem :global(.dsch) {
+    display: block;
+  }
+
+  .mod:hover .mod-schem {
+    opacity: 1;
+  }
+
+  .mod-go {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--haze);
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+      opacity 0.3s var(--ease-harmony),
+      transform 0.4s var(--ease-emphasized),
+      color 0.3s var(--ease-harmony);
+  }
+
+  .mod:hover .mod-go {
+    opacity: 1;
+    transform: translateX(0);
+    color: var(--ember);
+  }
+
+  @media (max-width: 860px) {
+    .mod {
+      grid-template-columns: 18px minmax(0, 1fr);
+      gap: 0.7rem 0.9rem;
+      padding: 1rem 0.6rem 1rem 0;
+    }
+
+    .mod-head {
+      grid-column: 2;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.9rem;
+    }
+
+    .mod-body {
+      grid-column: 2;
+    }
+
+    .mod-schem {
+      grid-column: 2;
+      opacity: 0.7;
+    }
+
+    .mod-go {
+      display: none;
+    }
+  }
+</style>

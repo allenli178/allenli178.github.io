@@ -1,0 +1,120 @@
+---
+interface Props {
+  size?: number;
+  title?: string;
+  muted?: boolean;
+  uid?: string;
+}
+const { size = 240, title, muted = false, uid = "badge" } = Astro.props;
+const clipId = `horizon-clip-${uid}`;
+const skyId = `horizon-sky-${uid}`;
+const goldId = `horizon-gold-${uid}`;
+const redId = `horizon-red-${uid}`;
+const streakId = `horizon-streak-${uid}`;
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 240 240"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  role={title ? "img" : undefined}
+  aria-hidden={title ? undefined : "true"}
+  class:list={["badge", { "is-muted": muted }]}
+>
+  {title && <title>{title}</title>}
+
+  <defs>
+    <clipPath id={clipId}>
+      <circle cx="120" cy="120" r="112"></circle>
+    </clipPath>
+
+    <linearGradient id={skyId} x1="120" y1="6" x2="120" y2="234">
+      <stop stop-color="#5b7299"></stop>
+      <stop offset="0.52" stop-color="#51668e"></stop>
+      <stop offset="1" stop-color="#46587e"></stop>
+    </linearGradient>
+
+    <linearGradient id={goldId} x1="24" y1="0" x2="218" y2="0">
+      <stop stop-color="#e8c47c"></stop>
+      <stop offset="0.58" stop-color="#e0af60"></stop>
+      <stop offset="1" stop-color="#d99a4d"></stop>
+    </linearGradient>
+
+    <linearGradient id={redId} x1="120" y1="178" x2="120" y2="236">
+      <stop stop-color="#bf4147"></stop>
+      <stop offset="1" stop-color="#a02f36"></stop>
+    </linearGradient>
+
+    <linearGradient id={streakId} x1="54" y1="0" x2="182" y2="0">
+      <stop stop-color="#ffffff" stop-opacity="0"></stop>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.55"></stop>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+    </linearGradient>
+
+    <path
+      id="spark-path"
+      d="M0 -10C1.4 -3.5 3.5 -1.4 10 0C3.5 1.4 1.4 3.5 0 10C-1.4 3.5 -3.5 1.4 -10 0C-3.5 -1.4 -1.4 -3.5 0 -10Z"
+    ></path>
+  </defs>
+
+  <!-- 圆形裁切：天空与地平线在边缘自然收束 -->
+  <g clip-path={`url(#${clipId})`}>
+    <rect x="6" y="6" width="228" height="228" fill={`url(#${skyId})`}></rect>
+
+    <!-- 波状星云层：两块宽大的暗蓝曲面 -->
+    <path
+      d="M134 8C128 44 142 76 136 112C130 150 142 190 148 236"
+      stroke="#50658f"
+      stroke-width="34"
+      stroke-opacity="0.4"
+      fill="none"
+    ></path>
+    <g fill="#3c4f74" fill-opacity="0.92">
+      <path d="M8 8L84 8C70 50 98 82 76 122C54 162 62 200 74 236L8 236Z"></path>
+      <path d="M174 8L232 8L232 198C210 194 196 174 200 150C206 118 178 88 186 56C188 40 180 22 174 8Z"></path>
+    </g>
+
+    <!-- 衍射光条：只留一丝 -->
+    <rect x="54" y="65.6" width="128" height="1.2" fill={`url(#${streakId})`} opacity="0.22"></rect>
+
+    <!-- 星群 -->
+    <g fill="#ffffff">
+      <use href="#spark-path" transform="translate(114 66) scale(1.12)"></use>
+      <use href="#spark-path" transform="translate(122 104) scale(0.76)"></use>
+      <use href="#spark-path" transform="translate(88 94) scale(0.42)"></use>
+      <use href="#spark-path" transform="translate(156 96) scale(0.4)"></use>
+      <use href="#spark-path" transform="translate(70 128) scale(0.34)"></use>
+      <use href="#spark-path" transform="translate(102 134) scale(0.28)"></use>
+      <use href="#spark-path" transform="translate(139 130) scale(0.3)"></use>
+      <use href="#spark-path" transform="translate(174 126) scale(0.4)"></use>
+      <circle cx="60" cy="86" r="0.9" fill-opacity="0.5"></circle>
+      <circle cx="150" cy="70" r="0.8" fill-opacity="0.45"></circle>
+      <circle cx="192" cy="104" r="0.8" fill-opacity="0.4"></circle>
+      <circle cx="96" cy="112" r="0.7" fill-opacity="0.35"></circle>
+    </g>
+
+    <!-- 地平线：细金线 + 金 / 橙 / 红三层弧 -->
+    <path d="M-40 206Q114 96 280 206L280 306L-40 306Z" fill={`url(#${goldId})`}></path>
+    <path d="M-40 222Q114 106 280 222L280 306L-40 306Z" fill="#d9813f"></path>
+    <path d="M-40 238Q114 122 280 238L280 306L-40 306Z" fill={`url(#${redId})`}></path>
+    <path
+      d="M-40 206Q114 96 280 206"
+      stroke="#f3e6c4"
+      stroke-width="2.1"
+      stroke-opacity="0.92"
+    ></path>
+  </g>
+</svg>
+
+<style>
+  .badge {
+    display: block;
+    height: auto;
+  }
+
+  .badge.is-muted {
+    opacity: 0.7;
+  }
+</style>

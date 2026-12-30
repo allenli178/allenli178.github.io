@@ -1,0 +1,264 @@
+---
+/**
+ * 首屏地平线：同尺寸圆逐层下移，上层只露出一条等厚弧状切片，
+ * 用纯渐变堆出金→橙→暗红→深空的光层，不用 blur 滤镜。
+ */
+---
+
+<div class="hero-horizon" aria-hidden="true">
+  <div class="hero-horizon__bloom"></div>
+  <div class="hero-horizon__limb">
+    <div class="hero-horizon__arc">
+      <span class="hero-horizon__deck hero-horizon__deck--rim"></span>
+      <span class="hero-horizon__deck hero-horizon__deck--gold"></span>
+      <span class="hero-horizon__deck hero-horizon__deck--ember"></span>
+      <span class="hero-horizon__deck hero-horizon__deck--flare"></span>
+      <span class="hero-horizon__deck hero-horizon__deck--body"></span>
+      <span class="hero-horizon__sheen"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hero-horizon {
+    --limb-y: 78%;
+    --limb-width: 240vw;
+    --band-gold: clamp(1.5px, 0.1vw + 1px, 2.4px);
+    --band-ember: clamp(3px, 0.34vw + 2px, 6px);
+    --band-flare: clamp(7px, 0.72vw + 3px, 13px);
+    --band-body: clamp(16px, 1.6vw + 6px, 27px);
+
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* 弧顶之上的暖色大气晕：两层椭圆光斑，外宽内亮 */
+  .hero-horizon__bloom {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% - var(--limb-y));
+    width: min(128vw, 88rem);
+    height: clamp(10rem, 28vw, 22rem);
+    transform: translateX(-50%);
+    background: radial-gradient(
+      48% 92% at 50% 100%,
+      rgb(232 190 130 / 0.2),
+      rgb(176 96 52 / 0.07) 46%,
+      transparent 76%
+    );
+  }
+
+  .hero-horizon__bloom::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(22% 46% at 50% 100%, rgb(255 242 214 / 0.12), transparent 72%);
+    transform-origin: 50% 100%;
+  }
+
+  .hero-horizon__limb {
+    position: absolute;
+    left: 50%;
+    top: var(--limb-y);
+    width: var(--limb-width);
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+  }
+
+  .hero-horizon__arc {
+    position: absolute;
+    inset: 0;
+  }
+
+  .hero-horizon__deck {
+    position: absolute;
+    right: 0;
+    left: 0;
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+
+  .hero-horizon__deck--rim {
+    top: 0;
+    background-image: linear-gradient(
+      90deg,
+      #6b5c44 18%,
+      #b39a6f 32%,
+      #f4e7cc 48%,
+      #fff6e2 52%,
+      #dcc59a 64%,
+      #6b5c44 82%
+    );
+  }
+
+  .hero-horizon__deck--gold {
+    top: var(--band-gold);
+    background-image: linear-gradient(
+      90deg,
+      #6f5b3f 20%,
+      #c4a674 40%,
+      #e8cb95 50%,
+      #c4a674 60%,
+      #6f5b3f 80%
+    );
+  }
+
+  .hero-horizon__deck--ember {
+    top: calc(var(--band-gold) + var(--band-ember));
+    background-image: linear-gradient(
+      90deg,
+      #5e3826 20%,
+      #9c6238 40%,
+      #c08048 50%,
+      #9c6238 60%,
+      #5e3826 80%
+    );
+  }
+
+  .hero-horizon__deck--flare {
+    top: calc(var(--band-gold) + var(--band-ember) + var(--band-flare));
+    background-image: linear-gradient(
+      90deg,
+      #3e1d22 20%,
+      #6e2c2a 40%,
+      #8a3630 50%,
+      #6e2c2a 60%,
+      #3e1d22 80%
+    );
+  }
+
+  .hero-horizon__deck--body {
+    top: calc(var(--band-gold) + var(--band-ember) + var(--band-flare) + var(--band-body));
+    background-image: linear-gradient(180deg, #3b1a19 0, #21131a 26px, #0f1219 82px, #070c15 150px);
+  }
+
+  /* 光带流动：一条极扁的椭圆光斑贴着弧顶，缓慢往复 */
+  .hero-horizon__sheen {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: min(120vw, 54rem);
+    height: clamp(1.5rem, 3vw, 2.5rem);
+    transform: translate(-50%, -50%);
+    background-image: radial-gradient(
+      50% 26% at 50% 50%,
+      rgb(255 238 210 / 0.6),
+      rgb(255 226 184 / 0.22) 46%,
+      transparent 80%
+    );
+    translate: -9% 0;
+    opacity: 0.55;
+  }
+
+  @media (max-width: 767px) {
+    .hero-horizon {
+      --limb-y: 74%;
+      --limb-width: 200vw;
+    }
+  }
+
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .hero-horizon__limb {
+      animation: hero-limb-rise 1.7s var(--ease-emphasized) 80ms both;
+    }
+
+    .hero-horizon__bloom {
+      animation: hero-bloom-in 1.9s var(--ease-emphasized) 320ms both;
+    }
+
+    .hero-horizon__bloom::after {
+      animation: hero-bloom-breathe 17s ease-in-out 2.4s infinite;
+    }
+
+    .hero-horizon__sheen {
+      animation: hero-sheen-drift 34s ease-in-out infinite alternate;
+    }
+  }
+
+  /* 随滚动缓慢下沉，与向上退场的文字拉开层次 */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-horizon {
+        animation: hero-horizon-sink linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 90vh;
+      }
+
+      /* 弧线随滚动轻微展开：曲率变平，像地平线被拉开 */
+      .hero-horizon__arc {
+        animation: hero-arc-spread linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0 100vh;
+      }
+    }
+  }
+
+  @keyframes hero-limb-rise {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(44px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  }
+
+  @keyframes hero-bloom-in {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(26px) scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+  }
+
+  @keyframes hero-bloom-breathe {
+    0%,
+    100% {
+      opacity: 0.6;
+      transform: scale(0.96);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+  }
+
+  @keyframes hero-horizon-sink {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 64px, 0);
+    }
+  }
+
+  @keyframes hero-sheen-drift {
+    from {
+      translate: -9% 0;
+      opacity: 0.42;
+    }
+    50% {
+      opacity: 0.8;
+    }
+    to {
+      translate: 9% 0;
+      opacity: 0.48;
+    }
+  }
+
+  @keyframes hero-arc-spread {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.01);
+    }
+  }
+</style>
