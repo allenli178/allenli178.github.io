@@ -8,8 +8,8 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 
 const SITE = process.env.SITE_URL ?? "http://localhost:4321";
-// 站点挂在 base 子路径下（见 astro.config 的 base），预览地址要带上前缀
-const BASE = process.env.SITE_BASE ?? "/Astron";
+// 站点若挂在 base 子路径下（见 astro.config 的 base），预览地址要带上前缀
+const BASE = process.env.SITE_BASE ?? "";
 const OUT = new URL("../preview/", import.meta.url).pathname;
 const PORT = 9343;
 

@@ -1,9 +1,10 @@
 /**
  * 站内路径的 base 前缀。
  *
- * 部署在 GitHub Pages 项目页（allenli178.github.io/Astron/）时，
- * astro.config 里的 base 是 "/Astron"，所有根路径链接都得带上这一段；
- * 以后换成自定义域名时把 base 去掉，这里的代码一行都不用改。
+ * 站点挂在根域（allenli178.github.io）时 astro.config 不设 base，
+ * 这里的 withBase 就是原样返回；
+ * 万一以后改挂到子路径，只要在 astro.config 里加上 base，
+ * 所有根路径链接会自动带上这一段，一行都不用改。
  */
 
 /** Astro 注入的 base，永远以 / 结尾：根部署是 "/"，子路径是 "/Astron/" */
